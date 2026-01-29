@@ -1,0 +1,10 @@
+/node_modules
+/backend/node_modules
+/frontend/node_modules
+.DS_Store
+.env
+/backend/.env
+/frontend/.env
+/Robot_Animation_Feedback_and_Video.mp4
+/Robot_Video_Generation_Request.mp4
+/Video_Ready_Link_Provided.mp4
