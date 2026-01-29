@@ -1,4 +1,3 @@
-import React from "react";
 import { cn } from "@/lib/utils";
 
 export const Meteors = ({
@@ -11,7 +10,7 @@ export const Meteors = ({
   const meteors = new Array(number || 20).fill(true);
   return (
     <>
-      {meteors.map((el, idx) => (
+      {meteors.map((_, idx) => (
         <span
           key={"meteor" + idx}
           className={cn(

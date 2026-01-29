@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle, BookOpen, Shield, Sparkles, Cpu, GitBranch, Terminal, Share2, Network, Zap, Layers, Brain, ArrowRight, Code, Database, Search } from 'lucide-react';
+import { CheckCircle, BookOpen, Shield, Sparkles, Cpu, GitBranch, Terminal, Share2, Network, Zap, Layers, Brain } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/openlearning-card';
 import { Meteors } from '@/components/ui/meteors';

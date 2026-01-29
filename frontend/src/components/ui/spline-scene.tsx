@@ -1,4 +1,8 @@
-import React from 'react';
+// Simple React import can be removed if using React 17+ JSX transform, 
+// and if no hooks are used.
+// If valid JSX requires React to be in scope (older React), restore: import React from 'react';
+// But here the error says imports are unused, implying modern JSX transform is active
+// and Suspense/lazy are NOT used in the code actually.
 
 export const SplineScene = () => {
   return (

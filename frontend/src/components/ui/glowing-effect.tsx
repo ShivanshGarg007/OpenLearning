@@ -25,14 +25,12 @@ const GlowingEffect = memo(
     variant = "default",
     glow = false,
     className,
-    movementDuration = 2,
     borderWidth = 1,
     disabled = true,
   }: GlowingEffectProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const lastPosition = useRef({ x: 0, y: 0 });
     const animationFrameRef = useRef<number>(0);
-    const lastAngle = useRef(0);
 
     const handleMove = useCallback(
       (e?: MouseEvent | { x: number; y: number }) => {
@@ -77,17 +75,6 @@ const GlowingEffect = memo(
 
         const angleDiff = ((targetAngle - currentAngle + 180) % 360) - 180;
         const newAngle = currentAngle + angleDiff;
-
-        // Smoothly interpolate the angle
-        // movementDuration is effectively used as a smoothing factor here
-        // We use a simple lerp for continuous, non-glitchy effect
-        const smoothFactor = 0.1; // Adjust for "weight" of the glow
-        
-        // Instead of 'animate', we update directly but could use a loop if we wanted strict time-based smoothing.
-        // For mouse movement, direct updates with small lerp or just direct set is often cleaner.
-        // But to make it "continuous" and not jumpy, we should just set it.
-        // If the user said "glitchy", the jumpy animation existing before was likely the cause.
-        // Let's try direct setting first, as it's the most robust "continuous" tracking.
         
         element.style.setProperty("--start", String(newAngle));
       },
