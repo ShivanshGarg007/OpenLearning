@@ -26,7 +26,11 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   
+  /* Max width for container */
+  --max-width-container: 1280px;
+  
   --animate-spotlight: spotlight 2s ease 0.75s 1 forwards;
+  --animate-marquee: marquee var(--duration) linear infinite;
 
   @keyframes spotlight {
     0% {
@@ -36,6 +40,15 @@
     100% {
       opacity: 1;
       transform: translate(-50%, -40%) scale(1);
+    }
+  }
+  
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-100% - var(--gap)));
     }
   }
 }
@@ -122,5 +135,15 @@ body {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Marquee animation utility */
+.animate-marquee {
+  animation: marquee var(--duration, 40s) linear infinite;
+}
+
+/* Max width container utility */
+.max-w-container {
+  max-width: 1280px;
 }
 
