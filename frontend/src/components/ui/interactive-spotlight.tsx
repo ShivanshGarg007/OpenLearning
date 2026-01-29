@@ -85,6 +85,7 @@ background: `
     rgba(255, 255, 255, 0) 55%
   )
 `,
+
 filter: 'blur(3px)',
 
         mixBlendMode: 'screen',
