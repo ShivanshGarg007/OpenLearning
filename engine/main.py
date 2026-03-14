@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from services.llm_service import generate_syllabus
 from services.extractor import extract_roadmap_from_url
+from services.youtube_service import enrich_roadmap_with_videos # NEW IMPORT
 
 app = FastAPI(
     title="OpenLearning AI Engine",
@@ -9,7 +10,6 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Existing basic endpoint
 class TopicRequest(BaseModel):
     topic: str
 
@@ -21,16 +21,19 @@ async def create_roadmap(request: TopicRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# ==========================================
-# Web Scraper Endpoint
-# ==========================================
 class UrlRequest(BaseModel):
     url: str
 
 @app.post("/api/extract-course")
 async def extract_course(request: UrlRequest):
     try:
+        # 1. Scrape the site and force Gemini to build the JSON roadmap
         extracted_data = await extract_roadmap_from_url(request.url)
-        return {"success": True, "data": extracted_data}
+        
+        # 2. Pass that JSON to YouTube to attach the free video links
+        enriched_data = await enrich_roadmap_with_videos(extracted_data)
+        
+        # 3. Return the final, fully-featured curriculum!
+        return {"success": True, "data": enriched_data}
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
