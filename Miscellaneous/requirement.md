@@ -1,4 +1,4 @@
-## 1. Introduction
+d## 1. Introduction
 
 ### Purpose of the Document
 This document defines the complete functional and non-functional requirements for an AI-powered adaptive learning platform developed as part of a hackathon project and intended for future extensibility.

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Open Learning OS - Lecture Detail</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "bg-premium-light": "#F4F0E4",
+                        "surface-white": "#FFFFFF",
+                        "text-dark": "#1a1a1a",
+                        "accent-teal": "#44A194",
+                        "btn-slate": "#537D96",
+                        "btn-slate-hover": "#426478",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"],
+                        "body": ["Inter", "sans-serif"],
+                    },
+                    boxShadow: {
+                        'soft-frame': '0 4px 20px rgba(0, 0, 0, 0.05)',
+                        'chat-card': '0 2px 8px rgba(0, 0, 0, 0.03)',
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F4F0E4;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d4d4d8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a1a1aa;
+        }
+    </style>
+</head>
+<body class="bg-bg-premium-light font-body text-text-dark antialiased min-h-screen flex flex-col h-screen overflow-hidden">
+<header class="h-16 bg-surface-white border-b border-gray-200 flex items-center justify-between px-6 z-20 shrink-0 shadow-sm">
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-2 cursor-pointer">
+<span class="material-symbols-outlined text-accent-teal">school</span>
+<span class="text-sm font-bold tracking-wider text-text-dark uppercase font-display">Open Learning OS</span>
+</div>
+<nav class="hidden md:flex items-center gap-1 text-sm font-medium text-gray-500">
+<span class="material-symbols-outlined text-gray-400 text-[16px]">chevron_right</span>
+<a class="hover:text-accent-teal transition-colors" href="#">Course: Machine Learning</a>
+<span class="material-symbols-outlined text-gray-400 text-[16px]">chevron_right</span>
+<span class="text-text-dark">Week 3: Neural Networks</span>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 hover:bg-gray-100 rounded-full transition-colors relative">
+<span class="material-symbols-outlined text-gray-600">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+</button>
+<div class="h-8 w-8 rounded-full bg-btn-slate text-white flex items-center justify-center font-bold text-xs cursor-pointer">JD</div>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden">
+<main class="flex-1 flex flex-col overflow-y-auto relative">
+<div class="bg-surface-white border-b border-gray-200 p-6 md:p-8 flex justify-center sticky top-0 z-10 shadow-soft-frame">
+<div class="w-full max-w-5xl aspect-video bg-black rounded-xl overflow-hidden shadow-2xl relative group cursor-pointer">
+<img alt="Video thumbnail" class="w-full h-full object-cover opacity-80" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC8r79NWISNssleEQ8KuLHwrSCVw7YLIRzMOPH0Bs2YIB1IpSG2T00MXQsv7ikcKALBXh5acgoJR3OgIcPzFlbLVmh40m1egh2XSrMJ_g1a4YRsY3XYFYFBhYGJfT9vbD80HAPFutOQE-FMkf5EnioVGwm3kpXItgu5Qq6cTCXTo1VJfBzKLCqPdNIKJvjyptu6bJkha8QMecCIBcg0C2oQYYXsEbXPWH5IO_ieHjleYQVP54oO66CLB8ZtaDDf3NqzuzrmATBorsyQ"/>
+<div class="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/10 transition-all">
+<div class="w-16 h-16 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+<span class="material-symbols-outlined text-white text-4xl fill-1">play_arrow</span>
+</div>
+</div>
+<div class="absolute bottom-0 left-0 right-0 h-1 bg-gray-700">
+<div class="h-full w-1/3 bg-accent-teal"></div>
+</div>
+<div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-between text-white">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined cursor-pointer hover:text-accent-teal">pause</span>
+<span class="text-xs font-medium">12:45 / 45:00</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined cursor-pointer hover:text-accent-teal">closed_caption</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-accent-teal">settings</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-accent-teal">fullscreen</span>
+</div>
+</div>
+</div>
+</div>
+<div class="max-w-5xl mx-auto w-full p-6 md:p-8 space-y-8 pb-20">
+<div class="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-gray-200 pb-6">
+<div>
+<h1 class="font-display text-2xl md:text-3xl font-bold text-text-dark mb-2">Introduction to Backpropagation</h1>
+<p class="text-gray-500 text-sm md:text-base max-w-2xl">Understanding the core algorithm behind neural network training, covering chain rule and gradient descent optimization.</p>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<button class="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-text-dark text-sm font-medium transition-colors">
+<span class="material-symbols-outlined text-[18px]">bookmark</span>
+                            Save
+                        </button>
+<button class="flex items-center gap-2 px-4 py-2 rounded-lg bg-btn-slate hover:bg-btn-slate-hover text-white text-sm font-medium transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+                            Mark Complete
+                        </button>
+</div>
+</div>
+<div>
+<div class="flex items-center gap-8 border-b border-gray-200 mb-6">
+<button class="pb-3 border-b-2 border-accent-teal text-accent-teal font-medium text-sm">Overview</button>
+<button class="pb-3 border-b-2 border-transparent hover:border-gray-300 text-gray-500 hover:text-gray-700 font-medium text-sm transition-colors">Resources</button>
+<button class="pb-3 border-b-2 border-transparent hover:border-gray-300 text-gray-500 hover:text-gray-700 font-medium text-sm transition-colors">Q&amp;A</button>
+<button class="pb-3 border-b-2 border-transparent hover:border-gray-300 text-gray-500 hover:text-gray-700 font-medium text-sm transition-colors">Notes</button>
+</div>
+<div class="prose prose-slate max-w-none text-gray-600">
+<h3 class="text-text-dark font-display text-lg font-semibold mb-3">Lesson Summary</h3>
+<p class="mb-4 leading-relaxed">
+                            Backpropagation is the essence of neural net training. It is the method of fine-tuning the weights of a neural net based on the error rate obtained in the previous epoch (i.e., iteration). Proper tuning of the weights allows you to reduce error rates and make the model reliable by increasing its generalization.
+                        </p>
+<h3 class="text-text-dark font-display text-lg font-semibold mb-3 mt-6">Key Concepts</h3>
+<ul class="list-disc pl-5 space-y-2 mb-6">
+<li><strong>Chain Rule:</strong> How to calculate derivatives of nested functions.</li>
+<li><strong>Loss Function:</strong> Measuring the difference between predicted and actual output.</li>
+<li><strong>Weight Update:</strong> Adjusting parameters to minimize loss.</li>
+</ul>
+</div>
+</div>
+</div>
+</main>
+<aside class="w-96 bg-surface-white border-l border-gray-200 hidden xl:flex flex-col shadow-soft-frame z-20">
+<div class="p-4 border-b border-gray-100 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-accent-teal/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-accent-teal text-lg">smart_toy</span>
+</div>
+<h2 class="font-display font-semibold text-text-dark">Learning Assistant</h2>
+</div>
+<button class="text-gray-400 hover:text-text-dark transition-colors">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+</div>
+<div class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50/50">
+<div class="flex gap-3">
+<div class="w-8 h-8 rounded-full bg-accent-teal flex items-center justify-center shrink-0 mt-1 shadow-sm">
+<span class="material-symbols-outlined text-white text-sm">auto_awesome</span>
+</div>
+<div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-chat-card text-sm text-text-dark border border-gray-100">
+<p class="mb-2">Hello! I'm ready to help you understand Backpropagation. Would you like a simplified analogy?</p>
+<div class="flex flex-wrap gap-2 mt-3">
+<button class="text-xs bg-gray-50 hover:bg-gray-100 text-accent-teal border border-gray-200 px-2 py-1 rounded-md transition-colors">Explain simple analogy</button>
+<button class="text-xs bg-gray-50 hover:bg-gray-100 text-accent-teal border border-gray-200 px-2 py-1 rounded-md transition-colors">Quiz me</button>
+</div>
+</div>
+</div>
+<div class="flex gap-3 flex-row-reverse">
+<div class="w-8 h-8 rounded-full bg-btn-slate text-white flex items-center justify-center shrink-0 mt-1 text-xs font-bold">JD</div>
+<div class="bg-btn-slate/10 p-3 rounded-2xl rounded-tr-none text-sm text-text-dark">
+<p>How does the chain rule apply here?</p>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-8 h-8 rounded-full bg-accent-teal flex items-center justify-center shrink-0 mt-1 shadow-sm">
+<span class="material-symbols-outlined text-white text-sm">auto_awesome</span>
+</div>
+<div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-chat-card text-sm text-text-dark border border-gray-100">
+<p>In backpropagation, the chain rule is used to calculate the gradient of the loss function with respect to each weight.</p>
+<p class="mt-2 text-gray-500 text-xs">Reference: <a class="text-accent-teal hover:underline decoration-accent-teal/30" href="#">Video timestamp 14:20</a></p>
+</div>
+</div>
+</div>
+<div class="p-4 bg-white border-t border-gray-200">
+<div class="relative">
+<input class="w-full pl-4 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-accent-teal/20 focus:border-accent-teal outline-none transition-all placeholder-gray-400 text-text-dark shadow-inner" placeholder="Ask a question about the lecture..." type="text"/>
+<button class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-accent-teal hover:bg-teal-600 text-white rounded-lg transition-colors flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[18px]">arrow_upward</span>
+</button>
+</div>
+<div class="text-center mt-2">
+<p class="text-[10px] text-gray-400">AI can make mistakes. Check important info.</p>
+</div>
+</div>
+</aside>
+</div>
+
+</body></html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Open Learning OS - Community Chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "bg-light": "#F4F0E4",
+                        "text-dark": "#1a1a1a",
+                        "accent-blue": "#537D96",
+                        "sidebar-grey": "#EBEBEB",
+                        "border-soft": "#DCDCDC",
+                        "bubble-white": "#FFFFFF",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"],
+                        "body": ["Inter", "sans-serif"],
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px rgba(0, 0, 0, 0.03)',
+                        'floating': '0 8px 30px rgba(0, 0, 0, 0.06)',
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D1D1D1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #B0B0B0;
+        }
+    </style>
+</head>
+<body class="bg-bg-light font-body text-text-dark antialiased min-h-screen flex overflow-hidden">
+<aside class="w-80 bg-sidebar-grey border-r border-border-soft flex flex-col h-screen shrink-0 relative z-20">
+<div class="h-20 px-6 border-b border-border-soft flex items-center justify-between shrink-0">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded bg-bg-light border border-border-soft flex items-center justify-center text-accent-blue">
+<span class="material-symbols-outlined text-[20px]">school</span>
+</div>
+<span class="font-display font-bold text-lg text-text-dark tracking-tight">Open Learning</span>
+</div>
+<button class="p-2 hover:bg-black/5 rounded-full transition-colors text-text-dark/60">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+</div>
+<div class="flex-1 overflow-y-auto p-4 space-y-8">
+<div>
+<div class="flex items-center justify-between px-2 mb-3">
+<h3 class="text-xs font-semibold text-text-dark/50 uppercase tracking-widest">Channels</h3>
+<button class="text-text-dark/40 hover:text-accent-blue transition-colors">
+<span class="material-symbols-outlined text-[16px]">add</span>
+</button>
+</div>
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg bg-white shadow-sm border border-border-soft/50 text-text-dark font-medium group transition-all" href="#">
+<span class="text-accent-blue material-symbols-outlined text-[18px]">tag</span>
+<span>General-Chat</span>
+<span class="ml-auto w-2 h-2 rounded-full bg-accent-blue"></span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-text-dark/70 hover:bg-white/60 hover:text-text-dark transition-all" href="#">
+<span class="text-text-dark/40 material-symbols-outlined text-[18px]">tag</span>
+<span>Design-Critiques</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-text-dark/70 hover:bg-white/60 hover:text-text-dark transition-all" href="#">
+<span class="text-text-dark/40 material-symbols-outlined text-[18px]">tag</span>
+<span>Resources</span>
+<span class="ml-auto text-xs bg-black/5 px-1.5 py-0.5 rounded text-text-dark/50">3</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-text-dark/70 hover:bg-white/60 hover:text-text-dark transition-all" href="#">
+<span class="text-text-dark/40 material-symbols-outlined text-[18px]">lock</span>
+<span>Mentors-Only</span>
+</a>
+</nav>
+</div>
+<div>
+<h3 class="px-2 mb-3 text-xs font-semibold text-text-dark/50 uppercase tracking-widest">Active Now (4)</h3>
+<div class="space-y-1">
+<div class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/60 transition-colors cursor-pointer group">
+<div class="relative">
+<img alt="User" class="w-8 h-8 rounded-full border border-white shadow-sm object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC5dcSBcEyOJex3EjiwC6_HcjClFqIS-qRXW5e1NVKmCc_RXkCtal8wjvQCUf9gjKttmNEX9WVlpDuhEzxrtXDqCPR2RZSvuDOb2H-D0P2aBEPutOHATaFgOnZ_2oe6XjH83duCY34-WzYu2RCT96M4gcFhK4YfdJymyoOQvFzYCcsdwjUvt9bVjQLK8uRneyE7E3HJ8Xg_6nsCYbTwSKD_nU_cj_Dh-QzvKg1Hj_DL2b4EtsKj8oW5arBLJJ8q-XAOuQZnn2Qzm9u3"/>
+<div class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-sidebar-grey rounded-full"></div>
+</div>
+<div class="flex flex-col">
+<span class="text-sm font-medium text-text-dark">Sarah Jenks</span>
+<span class="text-[10px] text-text-dark/50">Typing...</span>
+</div>
+</div>
+<div class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/60 transition-colors cursor-pointer">
+<div class="relative">
+<img alt="User" class="w-8 h-8 rounded-full border border-white shadow-sm object-cover grayscale opacity-80" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAvsqkZTClaDDuRgtCVphew3ljcbGisBS18wsfCjHz-7kagTxu-aTvC6xwpaA1RGvh__zYQFM7A-oC-DEjeTI0HlF-N9JhaEc1z8Pz69eGrY8Do7YjH-pQ-mmuwqvIJHLdvNtrf54HoErOPjYt8Bb1WaAJrTLHTMsvnJFRwVh5IfMmrsEKlBUrWgxUP0JiOlmtLxHP-g3HMc6iSrnwPdOKX2pqU-SDkWhEtlDadOPjkEM7qTj8arcYMKOm7GsDnNvUPlNfp0MliWoGK"/>
+</div>
+<span class="text-sm font-medium text-text-dark/80">David Chen</span>
+</div>
+<div class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/60 transition-colors cursor-pointer">
+<div class="relative">
+<img alt="User" class="w-8 h-8 rounded-full border border-white shadow-sm object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCn-EQdd2Z8YbXMJ1Xl2nNMDWucFoxgaT4aCFep2HYF569Fl3EdduZw856LMgRqLdm0vhl2JWXrNsN8gJWacgTZP58Xgw3Sy6oiXJEuIR5GjQT8536oRumv-Y7ihFegiSYo8OHFdJVaS1ClWeCOWL1f9i1hDKxuk7K4MDpBmNBrBIpe6Vc6dvSKXTFzSYa3qZ1lpiGGvCWBQQeM7T_3pnIIbyykPEAv_VnBbWFEy_peIcF8ryWSIKyLSvrnfSpiRWqQ03WrG2U-gSmq"/>
+<div class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-sidebar-grey rounded-full"></div>
+</div>
+<span class="text-sm font-medium text-text-dark/80">Elena Rossi</span>
+</div>
+<div class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/60 transition-colors cursor-pointer">
+<div class="relative">
+<img alt="User" class="w-8 h-8 rounded-full border border-white shadow-sm object-cover grayscale opacity-80" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCenH0VV_Rwmz1s6gERkxtv5Vxw2BXS_YaxvDO8CVoQhMoWpIYN9tLJAvgpqOsCyMKaksNsq9Ywr_Oevma0AlbVeTpKGHqKhT8eLIH6qqJi7emT45chLnkukM7ZOxRei5QF2XWZMTUNvI8LCJKPjulKy9HG5g4cXXI0Zx9Q9e6aISBdV0u7-mbJuVPoqnpSN5i0jBcjKWZfmeliqwNvr6LeTLFcwrh4OLPoFZ1hPZ7LllO-vfyXgp-teMydkvwzDhzT5nHxMpvBt3PT"/>
+</div>
+<span class="text-sm font-medium text-text-dark/80">Marcus O.</span>
+</div>
+</div>
+</div>
+</div>
+<div class="p-4 border-t border-border-soft bg-white/40">
+<div class="flex items-center gap-3">
+<img alt="Me" class="w-9 h-9 rounded-full border border-white shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDUivOuIqWSwxqryhUlKmtqhBBFoPEGDaOISlH8dwIiLF_HQgImNlqc-9gSnDx4QbXyFWBiRfJGumSqF6nTZkdDBGf_4c9imiXb5GRJU9-XTyk8uynHS0CcnQB0weQqeXr4buKTvvJMFw5UJUGUPLtKTod578p4VQMcXgEKL-uGEeygh_o-m94yzpCoBBTlTZRIOyID0-k5rW0gCq_hO6CH2EqNTOAnLlNs6x9CBfQLZf0x2fEHzSRTbaRZ13_nad1FygblVTFoO5v"/>
+<div class="flex-1 min-w-0">
+<p class="text-sm font-semibold text-text-dark truncate">Alex Morgan</p>
+<p class="text-xs text-text-dark/50 truncate">Premium Member</p>
+</div>
+<button class="text-text-dark/40 hover:text-text-dark transition-colors">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+</div>
+</div>
+</aside>
+<main class="flex-1 flex flex-col h-screen relative bg-bg-light">
+<header class="h-20 px-8 border-b border-border-soft/60 flex items-center justify-between shrink-0 bg-bg-light/80 backdrop-blur-sm z-10 sticky top-0">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-accent-blue text-[20px]">tag</span>
+<h2 class="font-display font-bold text-lg text-text-dark">General-Chat</h2>
+</div>
+<p class="text-xs text-text-dark/50 pl-7">A space for general discussion and community updates.</p>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex -space-x-2">
+<img alt="" class="w-8 h-8 rounded-full border-2 border-bg-light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDUEKLn5uX_mvhG4pg0AfeD49vb-m4HcXDbOTYkdf62_8rbG02H-gKP7ns-em8cG56shR6bVIAuYecjtPrHVxICNJ3IFzR7sNb5v4uJOMf1jbCZvrqXC-vQFeHIhbd2ANdsWRnnZ_A83w4X3q2fEd6tDcWGkqaoT48_vxkOCdsRIIFqZFXCAe9_93mbd2fvUIWdCmoPBpQ4hN6YbUPHmYrd_MgOIZrx1FFBFWcHeLVqbr44YKqceqq4fwufl4IX6TLkV61B5C4KxJEU"/>
+<img alt="" class="w-8 h-8 rounded-full border-2 border-bg-light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAsP03HsM-KH4BYDaKTzT-wOzslpl-GeFlgJnmnY1xm0UG0cgNUNxeQUxUbmwdZeXC-lMt-djNXLwWH5eg9dBDl1FS5pKoy_1PFVaBVMXdi7mNwbJmDYMAZrAfyZjexZkNZ6X_Wcg3lFL9uM5fKPWNSk9pRqSmGYGyVWqnK4m3hz5tb9IHIb-3_6ReAdKCh0BEb9n3rDDMGjNPUBhTE2lFJcwmcdmzmkbeNHxW0lYCL3zCK08jzbEbE7bBlzp7IlzItAAF6Sj4I-Zac"/>
+<img alt="" class="w-8 h-8 rounded-full border-2 border-bg-light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAH5Xk95KVQHL02Q4tvNRTm2UPsYlT0vsDymN_ku5J_Mlfhoi_aV2x-TLvvyxVbmgZnIVjQnPm8uIBQhb4-QnbJ-vxaHX0_OR7xm-iEkrACTYFikBUNjNvBYlyhO6so8Ob7CRZbMwKQT558wFa5M0kh3iZwhHkudX1-Pwz4SEKzR2BjCy3ryGFXjt9XLugmx0PGUZfxY-zaXAH9WHmH_eWN_KnFzqcsnbnyiNXIJ6GPka6BO2REOVJRvwLjFCBH7kAIkK3QAlrCFmjh"/>
+<div class="w-8 h-8 rounded-full border-2 border-bg-light bg-sidebar-grey flex items-center justify-center text-xs font-medium text-text-dark/60">+12</div>
+</div>
+<div class="h-6 w-px bg-border-soft"></div>
+<button class="flex items-center gap-2 text-sm font-medium text-text-dark/60 hover:text-accent-blue transition-colors">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</button>
+<button class="flex items-center gap-2 text-sm font-medium text-text-dark/60 hover:text-accent-blue transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</header>
+<div class="flex-1 overflow-y-auto p-8 space-y-6">
+<div class="flex items-center justify-center py-4">
+<div class="bg-black/5 px-3 py-1 rounded-full text-[10px] font-semibold tracking-wide text-text-dark/40 uppercase">Today</div>
+</div>
+<div class="flex gap-4 max-w-3xl">
+<img alt="Elena" class="w-10 h-10 rounded-full border border-white shadow-sm object-cover shrink-0 mt-1" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDMXvM3WkpRXEtbuwkvSrqsjZ-2J7FbEY_MQsh7XHfV8DmZh1I0vwAWYUjlZa7mUFh2YxlqbzD7fMulctYvoC6wXhW1zEu5uJbtcOaVqqJzChNTCv-W2RCjFCeDjw9d2XaBG5ebbrmemLroGAA6-h-6mC1v-NATkMEPCbumqm9vTrkfvCiBQWSnW2lZoez0iyelBF_GfhllOif3iydOdVTQL-eS3sGRXEy70K1T0r_FJRpJeyCAe2xfNG04DkGnXovcCG53vOoELsW0"/>
+<div class="flex flex-col gap-1">
+<div class="flex items-baseline gap-2">
+<span class="font-semibold text-text-dark">Elena Rossi</span>
+<span class="text-xs text-text-dark/40">10:42 AM</span>
+</div>
+<div class="bg-bubble-white p-4 rounded-2xl rounded-tl-sm shadow-soft text-text-dark border border-black/5 leading-relaxed">
+<p>Has anyone checked out the new design system update? The typography scale feels much more balanced now.</p>
+</div>
+</div>
+</div>
+<div class="flex gap-4 max-w-3xl">
+<img alt="David" class="w-10 h-10 rounded-full border border-white shadow-sm object-cover shrink-0 mt-1" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBivqgGmc4GqsKT08mUftV6eRO5K4yFrrVxk5d7GxzBui90Z-GeCQlb5rEBBXH2_MuS-5uaE3HBGWgfopGELjA1Sa8NKgO9BTWESqDkNwq7a52KIJupzQCICcstPiN00K3x_gC46bzoM4yfQU83XK9Rh2fMIbtINT0Ac9CNPbJZSGVPwDKSpuSj2OW6lvYSo0fr3ZRdMGWfc-K16Sf2y5uAq3IwRpbFRuqyAkknol0Gb1mwcBAul9tJn5C2AGviZBd_-X8BDhd_ysON"/>
+<div class="flex flex-col gap-1">
+<div class="flex items-baseline gap-2">
+<span class="font-semibold text-text-dark">David Chen</span>
+<span class="text-xs text-text-dark/40">10:45 AM</span>
+</div>
+<div class="bg-bubble-white p-4 rounded-2xl rounded-tl-sm shadow-soft text-text-dark border border-black/5 leading-relaxed">
+<p>Yes! I particularly love the new serif headings. Gives it such a premium editorial feel.</p>
+</div>
+<div class="flex items-center gap-2 mt-1">
+<button class="bg-white border border-border-soft/60 rounded-full px-2 py-0.5 text-xs flex items-center gap-1 hover:bg-gray-50 transition-colors shadow-sm">
+<span>👍</span> <span class="text-text-dark/60">2</span>
+</button>
+</div>
+</div>
+</div>
+<div class="flex gap-4 max-w-3xl ml-auto flex-row-reverse">
+<img alt="Me" class="w-10 h-10 rounded-full border border-white shadow-sm object-cover shrink-0 mt-1" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDF8psBPMZqqqxoEoKOGS5xcjZ530AUzXDmac7WUCVd6Wiju_P5aa4z_GklNfNNGDlsAMsQUOEJOMIcnKURiXzcOnF0iv78HzmRMXkGmwGzhaBSXz3TJMF9ki1yR4llv9M3sSJ7cr2tO0rnN4A0As827E2EGRK1iawzL7NN5vr2Qo1maVLgsKIBjs8lnH0LCq1LG9nYck4okQ4XB-WIv6jwXmEXBjrlfXfSbU0ikf5okxWmUY7qKVSlb-RqnsySJEpAkuzzjpwSSOZC"/>
+<div class="flex flex-col gap-1 items-end">
+<div class="flex items-baseline gap-2 flex-row-reverse">
+<span class="font-semibold text-text-dark">You</span>
+<span class="text-xs text-text-dark/40">10:48 AM</span>
+</div>
+<div class="bg-accent-blue/10 p-4 rounded-2xl rounded-tr-sm text-text-dark border border-accent-blue/20 leading-relaxed text-right">
+<p>I'm implementing it right now on the dashboard. The spacing variables are a lifesaver.</p>
+</div>
+</div>
+</div>
+<div class="flex gap-4 max-w-3xl">
+<img alt="Sarah" class="w-10 h-10 rounded-full border border-white shadow-sm object-cover shrink-0 mt-1" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCyVn7WhMF8XV2CncnHUbmH6-VLcMvWOSHLvsNfnDWN6NKNG-5ocXTI6fbLs517Cf_9Vjh2CBz_zXO1268NpKshrXSjfCWtidnQIy1OoWlnOx9-dRyNLBpqUqXCXhHDm-ggU9muUaja5Mzb1SYkOX3ysKHEC5Vt11lr4Nb4evw71p2V19gQlZJ8-4rfZfo1IdjzKVVNBjzWA0bBoXTNUHAQc6Q0VSWziOaqvkaBEnE4wZB883i7hK5NNaFjjoq3mZmtL5XwA8PnwlAb"/>
+<div class="flex flex-col gap-1">
+<div class="flex items-baseline gap-2">
+<span class="font-semibold text-text-dark">Sarah Jenks</span>
+<span class="text-xs text-text-dark/40">10:52 AM</span>
+</div>
+<div class="bg-bubble-white p-4 rounded-2xl rounded-tl-sm shadow-soft text-text-dark border border-black/5 leading-relaxed">
+<p>Could you share a screenshot? I'm curious how it handles dense data tables.</p>
+</div>
+<div class="mt-2 relative group w-64 h-40 bg-gray-100 rounded-xl overflow-hidden border border-black/5 cursor-pointer">
+<img alt="Dashboard preview" class="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB9EJzuFpqiIekdAqbe40TKLcNZ2EPUuY6Z9rrrtZ2PDdhPFvAVRyEQgy_OUJDQz9zDTs98SMTuXmZhMCqeJ0PGi1sxlyMawHtcF7ByfopQ6TSS6Y5sA2jybpLGOD5gT4044PpTvruJ8nEe_z6ZuixXoIpQTgpj1u6rux49Xn4orWAoQaMW0iEPTiyBrNrAhMDpIvC7lqvnF5qpkIvAN2Libnd0KvNhOU7WKGAB9a2ytb48hNxM5IIdTx_YkmxqzY8WelHxWw1Al320"/>
+<div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
+</div>
+</div>
+</div>
+<div class="flex gap-4 max-w-3xl items-end opacity-60">
+<div class="w-10 h-10 flex items-center justify-center">
+</div>
+<div class="px-4 py-2 bg-transparent text-xs text-text-dark/50 italic">
+                    Sarah is typing...
+                </div>
+</div>
+<div class="h-4"></div>
+</div>
+<div class="p-6 bg-bg-light/95 backdrop-blur-md">
+<div class="bg-white rounded-2xl shadow-floating border border-border-soft p-2 flex flex-col gap-2 relative z-20">
+<textarea class="w-full bg-transparent border-0 focus:ring-0 text-text-dark placeholder-text-dark/30 resize-none py-3 px-4 min-h-[50px] max-h-[150px]" placeholder="Type your message..." rows="1"></textarea>
+<div class="flex items-center justify-between px-2 pb-1">
+<div class="flex items-center gap-1">
+<button class="p-2 text-text-dark/40 hover:text-accent-blue hover:bg-accent-blue/5 rounded-full transition-all">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+</button>
+<button class="p-2 text-text-dark/40 hover:text-accent-blue hover:bg-accent-blue/5 rounded-full transition-all">
+<span class="material-symbols-outlined text-[20px]">image</span>
+</button>
+<button class="p-2 text-text-dark/40 hover:text-accent-blue hover:bg-accent-blue/5 rounded-full transition-all">
+<span class="material-symbols-outlined text-[20px]">mood</span>
+</button>
+<div class="h-4 w-px bg-border-soft mx-1"></div>
+<button class="p-2 text-text-dark/40 hover:text-accent-blue hover:bg-accent-blue/5 rounded-full transition-all">
+<span class="material-symbols-outlined text-[20px]">mic</span>
+</button>
+</div>
+<button class="bg-accent-blue text-white hover:bg-[#456b82] px-6 py-2 rounded-xl text-sm font-medium shadow-md shadow-accent-blue/20 transition-all flex items-center gap-2">
+<span>Send</span>
+<span class="material-symbols-outlined text-[16px]">send</span>
+</button>
+</div>
+</div>
+<div class="text-center mt-3">
+<p class="text-[10px] text-text-dark/30">Enter to send, Shift + Enter for new line</p>
+</div>
+</div>
+</main>
+
+</body></html>

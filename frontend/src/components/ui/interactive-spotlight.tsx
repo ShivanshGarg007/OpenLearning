@@ -67,6 +67,7 @@ export function InteractiveSpotlight({
       className={cn(
         'pointer-events-none absolute rounded-full transition-opacity duration-150',
         isHovered ? 'opacity-100' : 'opacity-0',
+        'spotlight',
         className
       )}
       style={{
@@ -76,20 +77,9 @@ export function InteractiveSpotlight({
         top: spotlightTop,
         zIndex: 1,
 
-        /* 🔥 Tight, smooth, minimal gradient */
-background: `
-  radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.85) 0%,
-    rgba(255, 255, 255, 0.45) 30%,
-    rgba(255, 255, 255, 0) 55%
-  )
-`,
+        filter: 'blur(3px)',
 
-filter: 'blur(3px)',
-
-        mixBlendMode: 'screen',
-      }}
+        }}
     />
   )
 }

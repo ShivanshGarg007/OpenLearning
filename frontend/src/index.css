@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:is(.dark *));
 
 /* Register custom theme colors for Tailwind v4 */
 @theme {
@@ -108,6 +109,9 @@ html {
 
 body {
   background-color: hsl(var(--background));
+  background-image: linear-gradient(to right, rgba(128, 128, 128, 0.071) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(128, 128, 128, 0.071) 1px, transparent 1px);
+  background-size: 24px 24px;
   color: hsl(var(--foreground));
   margin: 0;
   padding: 0;
@@ -147,3 +151,14 @@ body {
   max-width: 1280px;
 }
 
+
+/* Spotlight classes */
+.spotlight {
+  background: radial-gradient(circle, rgba(83, 125, 150, 0.4) 0%, rgba(83, 125, 150, 0.15) 30%, rgba(83, 125, 150, 0) 55%);
+  mix-blend-mode: multiply;
+}
+
+.dark .spotlight {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.45) 30%, rgba(255, 255, 255, 0) 55%);
+  mix-blend-mode: screen;
+}
