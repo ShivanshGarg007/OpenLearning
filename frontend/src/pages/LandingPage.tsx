@@ -167,7 +167,7 @@ const AnimatedGraph = () => {
          transition={{ delay: 2.8, duration: 0.5 }}
          className="absolute bottom-6 left-0 right-0 flex justify-center pointer-events-none"
        >
-          <div className="bg-[#F4F0E4] dark:bg-zinc-950 border border-emerald-500/30 px-3 py-1.5 rounded-full shadow-[0_0_20px_rgba(16,185,129,0.3)] flex items-center gap-2 backdrop-blur-md">
+          <div className="bg-transparent border border-emerald-500/30 px-3 py-1.5 rounded-full shadow-[0_0_20px_rgba(16,185,129,0.3)] flex items-center gap-2 backdrop-blur-md">
              <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_5px_#10b981]" />
              <span className="text-[10px] font-bold text-emerald-400 tracking-wider">GENERATED</span>
           </div>
@@ -238,27 +238,34 @@ const LandingPage = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F0E4] dark:bg-black text-[#1a1a1a] dark:text-white selection:bg-indigo-500/30 overflow-x-hidden font-sans relative">
+    <div className="min-h-screen bg-transparent text-[#1a1a1a] dark:text-white selection:bg-indigo-500/30 overflow-x-hidden font-sans relative">
       
-      {/* Theme Toggle Button */}
-      <div className="fixed top-4 right-4 z-[9999] opacity-100 mix-blend-difference pointer-events-auto">
+            {/* Top Right Controls */}
+      <div className="fixed top-4 right-4 z-[9999] opacity-100 flex items-center gap-2 md:gap-4 pointer-events-auto">
+         <Button variant="ghost" className="hidden sm:inline-flex text-sm font-medium border border-transparent hover:bg-black/5 dark:hover:bg-white/10 text-zinc-800 dark:text-zinc-200 rounded-full">
+            Sign In
+         </Button>
+         <Button className="text-sm font-medium bg-[#0F172A] text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-zinc-200 rounded-full px-5 md:px-6">
+            Create Account
+         </Button>
+
         <button 
           onClick={toggleTheme}
-          className="p-3 rounded-full bg-white dark:bg-black border border-[#E5E5E5] dark:border-zinc-800 shadow-md text-black dark:text-white transition-transform hover:scale-110 flex items-center justify-center cursor-pointer pointer-events-auto"
+          className="p-2.5 md:p-3 rounded-full bg-white dark:bg-black border border-[#E5E5E5] dark:border-zinc-800 shadow-md text-black dark:text-white transition-transform hover:scale-110 flex items-center justify-center cursor-pointer"
         >
-          {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+          {theme === 'light' ? <Moon className="w-4 h-4 md:w-5 md:h-5" /> : <Sun className="w-4 h-4 md:w-5 md:h-5" />}
         </button>
       </div>
 
-      {/* Global Background Meteors */}
+            {/* Global Background Meteors */}
       <div className="fixed inset-0 z-0 pointer-events-none">
          <Meteors number={40} className="opacity-50" />
-         <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black pointer-events-none" />
+         <div className="absolute inset-0 bg-gradient-to-b from-transparent dark:from-black/20 via-transparent to-transparent dark:to-black pointer-events-none" />
       </div>
 
       {/* 1. Hero Section */}
       <section className="py-32 bg-transparent relative border-b border-[#E5E5E5] dark:border-zinc-900/50 overflow-hidden z-10">
-        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900/20 via-black/0 to-black/0" />
+        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#537D96]/10 dark:from-[#537D96]/10 dark:from-indigo-900/20 via-transparent to-transparent" />
         
         <div className="container mx-auto px-4 md:px-6 relative z-10">
           
@@ -292,9 +299,8 @@ const LandingPage = () => {
 
       {/* 2. Solution Overview - FUTURISTIC PIPELINE */}
       <section className="py-40 relative overflow-hidden z-10">
-        {/* Background Grid */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
-        <div className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black pointer-events-none" />
+        
+        <div className="absolute inset-0 bg-gradient-to-b from-[#F4F0E4] dark:from-black via-transparent to-[#F4F0E4] dark:to-black pointer-events-none" />
         
         <div className="container mx-auto px-4 md:px-6 relative z-10">
            <div className="text-center mb-20">
@@ -312,7 +318,7 @@ const LandingPage = () => {
                 className="relative w-full max-w-sm"
               >
                  <div className="absolute -inset-1 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl blur opacity-20" />
-                 <div className="relative bg-[#F4F0E4]/90 dark:bg-[#F4F0E4] dark:bg-zinc-950/90 border border-[#E5E5E5] dark:border-zinc-800 rounded-2xl p-6 backdrop-blur-xl h-[220px] flex flex-col shadow-2xl">
+                 <div className="relative bg-[#F4F0E4]/90 dark:bg-transparent/90 border border-[#E5E5E5] dark:border-zinc-800 rounded-2xl p-6 backdrop-blur-xl h-[220px] flex flex-col shadow-2xl">
                     <div className="flex items-center gap-2 mb-4 border-b border-[#E5E5E5] dark:border-zinc-800 pb-2">
                         <div className="flex gap-1.5">
                             <div className="w-2.5 h-2.5 rounded-full bg-red-500/50" />
@@ -363,13 +369,13 @@ const LandingPage = () => {
                     <div className="absolute inset-0 border-t border-indigo-500/50 rounded-full animate-[spin_4s_linear_infinite]" />
                     
                     {/* Core */}
-                    <div className="absolute inset-16 bg-gradient-to-br from-indigo-900 to-black rounded-full border border-indigo-500/50 shadow-[0_0_30px_rgba(99,102,241,0.3)] flex items-center justify-center backdrop-blur-xl">
+                    <div className="absolute inset-16 bg-gradient-to-br from-[#E5E5E5] to-white dark:from-indigo-900 dark:to-black rounded-full border border-[#E5E5E5] dark:border-indigo-500/50 shadow-[0_0_30px_rgba(99,102,241,0.3)] flex items-center justify-center backdrop-blur-xl">
                         <Cpu className="w-10 h-10 text-[#1a1a1a] dark:text-white animate-pulse" />
                     </div>
                     
                     {/* Orbiting Particles */}
                     <div className="absolute inset-0 animate-[spin_8s_linear_infinite]">
-                        <div className="absolute top-0 left-1/2 w-2 h-2 bg-cyan-400 rounded-full blur-[1px] shadow-[0_0_10px_cyan]" />
+                        <div className="absolute top-0 left-1/2 w-2 h-2 bg-[#537D96] dark:bg-cyan-400 rounded-full blur-[1px] shadow-[0_0_10px_#537D96] dark:shadow-[0_0_10px_cyan]" />
                     </div>
                  </div>
                  <div className="text-center mt-8 w-full">
@@ -403,7 +409,7 @@ const LandingPage = () => {
                 className="relative w-full max-w-sm"
               >
                  <div className="absolute -inset-1 bg-gradient-to-r from-emerald-600 to-cyan-600 rounded-2xl blur opacity-20" />
-                 <div className="relative bg-[#F4F0E4]/90 dark:bg-[#F4F0E4] dark:bg-zinc-950/90 border border-[#E5E5E5] dark:border-zinc-800 rounded-2xl p-6 backdrop-blur-xl h-[220px] flex flex-col justify-center items-center overflow-hidden shadow-2xl">
+                 <div className="relative bg-[#F4F0E4]/90 dark:bg-transparent/90 border border-[#E5E5E5] dark:border-zinc-800 rounded-2xl p-6 backdrop-blur-xl h-[220px] flex flex-col justify-center items-center overflow-hidden shadow-2xl">
                     <div className="absolute inset-0 bg-[linear-gradient(rgba(16,185,129,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,0.05)_1px,transparent_1px)] bg-[size:16px_16px]" />
                     
                     {/* Animated Graph Visual */}
@@ -427,7 +433,7 @@ const LandingPage = () => {
       </section>
 
       {/* 3. Key Features Grid */}
-      <section className="py-24 bg-[#F4F0E4] dark:bg-zinc-950 border-t border-[#E5E5E5] dark:border-zinc-900/50 z-10 relative">
+      <section className="py-24 bg-transparent border-t border-[#E5E5E5] dark:border-zinc-900/50 z-10 relative">
         <div className="container mx-auto px-4 md:px-6">
           <motion.h2 
             initial={{ opacity: 0, y: 20 }}
@@ -479,12 +485,12 @@ const LandingPage = () => {
       </section>
 
       {/* 4. Timeline Section (Replaces old Execution Pipeline) */}
-      <section className="bg-[#F4F0E4] dark:bg-black relative z-10 w-full overflow-hidden">
+      <section className="bg-transparent relative z-10 w-full overflow-hidden">
          <Timeline />
       </section>
 
       {/* 5. USP */}
-      <section className="py-24 bg-[#F4F0E4] dark:bg-zinc-950 border-t border-[#E5E5E5] dark:border-zinc-900/50 z-10 relative">
+      <section className="py-24 bg-transparent border-t border-[#E5E5E5] dark:border-zinc-900/50 z-10 relative">
          <div className="container mx-auto px-4 md:px-6">
             <h2 className="text-3xl font-bold text-center mb-12">Protocol Advantages</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -518,8 +524,8 @@ const LandingPage = () => {
       />
 
       {/* 7. CTA */}
-      <section className="py-32 relative overflow-hidden flex items-center justify-center bg-[#F4F0E4] dark:bg-black z-10">
-         <div className="absolute inset-0 bg-gradient-to-t from-indigo-900/20 to-transparent z-0 pointer-events-none" />
+      <section className="py-32 relative overflow-hidden flex items-center justify-center bg-transparent z-10">
+         <div className="absolute inset-0 bg-gradient-to-t from-indigo-500/10 dark:from-indigo-900/20 to-transparent z-0 pointer-events-none" />
          
          <div className="container mx-auto px-4 relative z-10 text-center">
             <h2 className="text-4xl md:text-7xl font-bold text-[#1a1a1a] dark:text-white mb-8 tracking-tighter">
@@ -532,12 +538,12 @@ const LandingPage = () => {
          </div>
       </section>
 
-      <footer className="py-8 bg-[#F4F0E4] dark:bg-black border-t border-[#E5E5E5] dark:border-zinc-900 text-center text-[#525252] dark:text-zinc-600 text-sm font-mono z-10 relative">
+      <footer className="py-8 bg-transparent border-t border-[#E5E5E5] dark:border-zinc-900 text-center text-[#525252] dark:text-zinc-600 text-sm font-mono z-10 relative">
          <div className="flex items-center justify-center gap-2 mb-2">
             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
             <span>ALL SYSTEMS OPERATIONAL</span>
          </div>
-         <p>© 2025 OpenLearning Protocol. v2.0.4</p>
+         <p>© 2026 OpenLearning Protocol. v2.0.4</p>
       </footer>
     </div>
   );
@@ -560,7 +566,7 @@ const FeatureCard = ({ icon: Icon, title, desc, delay }: { icon: any, title: str
         inactiveZone={0.01}
         borderWidth={3}
       />
-      <div className="relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-xl border-[0.75px] border-[#E5E5E5] dark:border-zinc-800 bg-[#F4F0E4] dark:bg-zinc-950/80 p-6 shadow-sm backdrop-blur-sm">
+      <div className="relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-xl border-[0.75px] border-[#E5E5E5] dark:border-zinc-800 bg-transparent/80 p-6 shadow-sm backdrop-blur-sm">
         <div className="relative flex flex-1 flex-col justify-between gap-3">
           <div className="w-fit rounded-lg border-[0.75px] border-[#E5E5E5] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2">
             <Icon className="h-4 w-4 text-[#525252] dark:text-zinc-400" />

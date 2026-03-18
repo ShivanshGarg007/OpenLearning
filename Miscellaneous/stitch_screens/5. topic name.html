@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Open Learning OS - Search</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "bg-premium-light": "#F4F0E4",
+                        "text-primary": "#1a1a1a",
+                        "focus-blue": "#537D96",
+                        "card-light": "#ffffff",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"],
+                        "body": ["Inter", "sans-serif"],
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
+                        'input': '0 2px 8px rgba(0, 0, 0, 0.04)',
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F4F0E4;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+    </style>
+</head>
+<body class="bg-bg-premium-light font-body text-text-primary antialiased min-h-screen flex flex-col items-center justify-center selection:bg-focus-blue/20">
+<main class="relative z-10 w-full max-w-[640px] px-6">
+<div class="mb-12 text-center">
+<div class="flex items-center justify-center gap-2 mb-8">
+<span class="material-symbols-outlined text-text-primary/80" style="font-size: 24px;">school</span>
+<span class="text-[11px] font-bold tracking-[0.2em] text-text-primary/60 uppercase font-display">Open Learning OS</span>
+</div>
+<h1 class="font-display text-4xl sm:text-5xl font-bold text-text-primary mb-4 tracking-tight">What do you want to learn?</h1>
+<p class="text-gray-600 text-lg">Explore thousands of courses, articles, and resources.</p>
+</div>
+<form class="w-full relative group" onsubmit="event.preventDefault();">
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-gray-400 group-focus-within:text-focus-blue transition-colors duration-300">search</span>
+</div>
+<input autofocus="" class="block w-full pl-14 pr-24 py-5 bg-white border-0 text-text-primary text-lg rounded-2xl shadow-soft placeholder-gray-400 focus:ring-2 focus:ring-focus-blue focus:outline-none transition-all duration-300" placeholder="Search for Python, History, Design..." type="text"/>
+<div class="absolute inset-y-0 right-3 flex items-center">
+<button class="bg-text-primary hover:bg-gray-800 text-white rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-200" type="submit">
+                        Search
+                    </button>
+</div>
+</div>
+</form>
+<div class="mt-8 flex flex-wrap justify-center gap-3">
+<span class="text-sm text-gray-500 py-1">Trending:</span>
+<button class="px-3 py-1 bg-white/50 hover:bg-white border border-transparent hover:border-gray-200 rounded-full text-sm text-gray-700 transition-all duration-200">UX Design</button>
+<button class="px-3 py-1 bg-white/50 hover:bg-white border border-transparent hover:border-gray-200 rounded-full text-sm text-gray-700 transition-all duration-200">Machine Learning</button>
+<button class="px-3 py-1 bg-white/50 hover:bg-white border border-transparent hover:border-gray-200 rounded-full text-sm text-gray-700 transition-all duration-200">World History</button>
+</div>
+<div class="mt-16 text-center">
+<p class="text-gray-500 text-xs">© 2024 Open Learning OS</p>
+</div>
+</main>
+
+</body></html>
