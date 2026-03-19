@@ -51,7 +51,7 @@ app.get('/auth/oauth/:provider', async (req, res) => {
     const { data, error } = await supabase.auth.signInWithOAuth({
         provider: provider,
         options: {
-            redirectTo: 'http://localhost:3000/dashboard' // Your frontend URL
+            redirectTo: 'http://localhost:5173/dashboard' // Your frontend URL
         }
     });
 
