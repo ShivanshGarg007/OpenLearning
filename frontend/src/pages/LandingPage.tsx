@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Sun, Moon, CheckCircle, BookOpen, Shield, Sparkles, Cpu, GitBranch, Terminal, Share2, Network, Zap, Layers, Brain } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -177,6 +178,7 @@ const AnimatedGraph = () => {
 };
 
 const LandingPage = () => {
+  const navigate = useNavigate();
 
 
 
@@ -242,10 +244,10 @@ const LandingPage = () => {
       
             {/* Top Right Controls */}
       <div className="fixed top-4 right-4 z-[9999] opacity-100 flex items-center gap-2 md:gap-4 pointer-events-auto">
-         <Button variant="ghost" className="hidden sm:inline-flex text-sm font-medium border border-transparent hover:bg-black/5 dark:hover:bg-white/10 text-zinc-800 dark:text-zinc-200 rounded-full">
+         <Button variant="ghost" className="hidden sm:inline-flex text-sm font-medium border border-transparent hover:bg-black/5 dark:hover:bg-white/10 text-zinc-800 dark:text-zinc-200 rounded-full" onClick={() => navigate('/signin')}>
             Sign In
          </Button>
-         <Button className="text-sm font-medium bg-[#0F172A] text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-zinc-200 rounded-full px-5 md:px-6">
+         <Button className="text-sm font-medium bg-[#0F172A] text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-zinc-200 rounded-full px-5 md:px-6" onClick={() => navigate('/signup')}>
             Create Account
          </Button>
 
@@ -532,7 +534,11 @@ const LandingPage = () => {
                Knowledge should be free.<br/>
                <span className="text-[#525252] dark:text-zinc-600">The path should be clear.</span>
             </h2>
-            <Button size="lg" className="h-16 px-12 text-lg rounded-full bg-white text-black hover:bg-zinc-200 transition-all hover:scale-105 font-semibold">
+            <Button
+              size="lg"
+              className="h-16 px-12 text-lg rounded-full bg-white text-black hover:bg-zinc-200 transition-all hover:scale-105 font-semibold"
+              onClick={() => navigate('/signup')}
+            >
                Start Learning Free
             </Button>
          </div>

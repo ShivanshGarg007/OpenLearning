@@ -33,6 +33,36 @@
   --animate-spotlight: spotlight 2s ease 0.75s 1 forwards;
   --animate-marquee: marquee var(--duration) linear infinite;
 
+  /* ===== Stitch Screen Theme ===== */
+  /* Common colors across stitch screens */
+  --color-ol-primary: #537D96;
+  --color-ol-accent: #44A194;
+  --color-ol-bg-light: #F4F0E4;
+  --color-ol-bg-dark: #231b0f;
+  --color-ol-card-white: #FFFFFF;
+  --color-ol-text-dark: #1a1a1a;
+  --color-ol-sidebar-grey: #EAEAE5;
+  --color-ol-border-subtle: #E5E1D6;
+  --color-ol-border-soft: #E2E8F0;
+  --color-ol-primary-gold: #FCA311;
+
+  /* Font families */
+  --font-display: "Lexend", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-body-alt: "Noto Sans", sans-serif;
+
+  /* Box shadows */
+  --shadow-ol-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  --shadow-ol-elevation: 0 10px 30px -5px rgba(26, 26, 26, 0.04);
+  --shadow-ol-soft-layered: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 20px 25px -5px rgba(0, 0, 0, 0.02);
+  --shadow-ol-floating: 0 8px 30px rgba(0, 0, 0, 0.06);
+  --shadow-ol-glow-hover: 0 0 15px rgba(83, 125, 150, 0.15);
+  --shadow-ol-chat-card: 0 2px 8px rgba(0, 0, 0, 0.03);
+  --shadow-ol-soft-frame: 0 4px 20px rgba(0, 0, 0, 0.05);
+
+  /* Animations */
+  --animate-pulse-slow: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
   @keyframes spotlight {
     0% {
       opacity: 0;
