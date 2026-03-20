@@ -1,32 +1,72 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { generateRoadmapFromTopic, generateRoadmapFromUrl } from '@/lib/api';
+import { saveRoadmap } from '@/lib/learningStorage';
 
 export default function GeneratingProgress() {
   const navigate = useNavigate();
   const [progress, setProgress] = useState(0);
+  const [statusText, setStatusText] = useState('Analyzing your request...');
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          return 100;
+    let interval;
+    let mounted = true;
+
+    const runGeneration = async () => {
+      try {
+        const rawRequest = localStorage.getItem('generation_request');
+        if (!rawRequest) {
+          navigate('/choose-path');
+          return;
         }
-        return prev + 2;
-      });
-    }, 150);
 
-    return () => clearInterval(interval);
-  }, []);
+        const request = JSON.parse(rawRequest);
 
-  useEffect(() => {
-    if (progress >= 100) {
-      const timeout = setTimeout(() => {
-        navigate('/dashboard');
-      }, 500);
-      return () => clearTimeout(timeout);
-    }
-  }, [progress, navigate]);
+        interval = setInterval(() => {
+          setProgress((prev) => {
+            if (prev >= 92) return prev;
+            return prev + 1;
+          });
+        }, 180);
+
+        setStatusText('Extracting curriculum structure...');
+        let response;
+
+        if (request.type === 'url') {
+          response = await generateRoadmapFromUrl(request.value);
+        } else {
+          response = await generateRoadmapFromTopic(request.value);
+        }
+
+        if (!mounted) return;
+
+        setStatusText('Matching the best free learning resources...');
+        await saveRoadmap(response.data);
+        localStorage.removeItem('generation_request');
+
+        setProgress(100);
+        setStatusText('Roadmap generated successfully! Redirecting...');
+
+        setTimeout(() => {
+          navigate('/dashboard');
+        }, 700);
+      } catch (err) {
+        if (!mounted) return;
+        setError(err.message || 'Failed to generate roadmap. Please try again.');
+        setStatusText('Generation failed.');
+      } finally {
+        if (interval) clearInterval(interval);
+      }
+    };
+
+    runGeneration();
+
+    return () => {
+      mounted = false;
+      if (interval) clearInterval(interval);
+    };
+  }, [navigate]);
 
   const getStepStatus = (stepThreshold) => {
     if (progress >= stepThreshold + 25) return 'completed';
@@ -65,8 +105,9 @@ export default function GeneratingProgress() {
               Crafting your path
             </h1>
             <p className="text-[#525252] text-base font-light max-w-md mx-auto">
-              We are analyzing thousands of resources to build a personalized curriculum just for you.
+              {statusText}
             </p>
+            {error && <p className="text-red-600 text-sm">{error}</p>}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-12 items-start">
@@ -89,7 +130,7 @@ export default function GeneratingProgress() {
                   <div className="flex flex-col justify-center pt-1">
                     <h3 className={`text-lg font-medium transition-colors ${getStepStatus(0) !== 'pending' ? 'text-[#1A1A1A]' : 'text-[#525252]/50'}`}>Curriculum extraction</h3>
                     <p className={`text-sm mt-1 ${getStepStatus(0) === 'completed' ? 'text-[#525252]/60' : getStepStatus(0) === 'active' ? 'text-[#44A194] animate-pulse' : 'text-zinc-600'}`}>
-                      {getStepStatus(0) === 'completed' ? 'Analyzed 12 trusted sources' : getStepStatus(0) === 'active' ? 'Analyzing sources...' : 'Analyzing sources'}
+                      {getStepStatus(0) === 'completed' ? 'Request parsed and validated' : getStepStatus(0) === 'active' ? 'Analyzing your input...' : 'Analyzing input'}
                     </p>
                   </div>
                 </div>
@@ -110,7 +151,7 @@ export default function GeneratingProgress() {
                   <div className="flex flex-col justify-center pt-1">
                     <h3 className={`text-lg font-medium ${getStepStatus(25) !== 'pending' ? 'text-[#1A1A1A]' : 'text-[#525252]/50'}`}>Structuring topics</h3>
                     <p className={`text-sm mt-1 ${getStepStatus(25) === 'completed' ? 'text-[#525252]/60' : getStepStatus(25) === 'active' ? 'text-[#44A194] animate-pulse' : 'text-zinc-600'}`}>
-                      {getStepStatus(25) === 'active' ? 'Organizing modules into sequence...' : 'Organizing modules'}
+                      {getStepStatus(25) === 'active' ? 'Building module structure...' : 'Building module structure'}
                     </p>
                   </div>
                 </div>
@@ -130,7 +171,7 @@ export default function GeneratingProgress() {
                   </div>
                   <div className="flex flex-col justify-center pt-1">
                     <h3 className={`text-lg font-medium ${getStepStatus(50) !== 'pending' ? 'text-[#1A1A1A]' : 'text-[#525252]/50'}`}>Resource allocation</h3>
-                    <p className={`text-sm mt-1 ${getStepStatus(50) === 'active' ? 'text-[#44A194] animate-pulse' : 'text-zinc-600'}`}>Matching video tutorials</p>
+                    <p className={`text-sm mt-1 ${getStepStatus(50) === 'active' ? 'text-[#44A194] animate-pulse' : 'text-zinc-600'}`}>Matching free video tutorials</p>
                   </div>
                 </div>
 
@@ -149,7 +190,7 @@ export default function GeneratingProgress() {
                   </div>
                   <div className="flex flex-col justify-center pt-1">
                     <h3 className={`text-lg font-medium ${getStepStatus(75) !== 'pending' ? 'text-[#1A1A1A]' : 'text-[#525252]/50'}`}>Finalizing roadmap</h3>
-                    <p className={`text-sm mt-1 ${getStepStatus(75) === 'active' ? 'text-[#44A194] animate-pulse' : 'text-zinc-600'}`}>Generating visual path</p>
+                    <p className={`text-sm mt-1 ${getStepStatus(75) === 'active' ? 'text-[#44A194] animate-pulse' : 'text-zinc-600'}`}>Saving roadmap for your account</p>
                   </div>
                 </div>
               </div>
@@ -171,7 +212,7 @@ export default function GeneratingProgress() {
           <div className="text-center pt-8 border-t border-black/5">
             <p className="text-[#525252] text-sm flex items-center justify-center gap-2">
               <span className="material-symbols-outlined text-[18px]">info</span>
-              Estimated time remaining: {Math.max(0, Math.ceil((100 - progress) * 0.15))} seconds
+              Estimated time remaining: {Math.max(0, Math.ceil((100 - progress) * 0.18))} seconds
             </p>
           </div>
         </div>

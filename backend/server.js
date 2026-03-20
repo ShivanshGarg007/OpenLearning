@@ -47,11 +47,14 @@ app.post('/auth/login', async (req, res) => {
 // passes it to the frontend, and the frontend redirects the user.
 app.get('/auth/oauth/:provider', async (req, res) => {
     const { provider } = req.params; // e.g., 'google', 'github', 'azure' (outlook)
+    const requestedNext = req.query.next;
+    const frontendBaseUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const nextPath = typeof requestedNext === 'string' && requestedNext.startsWith('/') ? requestedNext : '/dashboard';
     
     const { data, error } = await supabase.auth.signInWithOAuth({
         provider: provider,
         options: {
-            redirectTo: 'http://localhost:5173/dashboard' // Your frontend URL
+            redirectTo: `${frontendBaseUrl}${nextPath}`
         }
     });
 
