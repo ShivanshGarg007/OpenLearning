@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from services.llm_service import generate_syllabus
 from services.extractor import extract_roadmap_from_url
@@ -10,14 +11,23 @@ app = FastAPI(
     version="1.0.0"
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 class TopicRequest(BaseModel):
     topic: str
 
 @app.post("/api/generate-roadmap")
 async def create_roadmap(request: TopicRequest):
     try:
-        result = await generate_syllabus(request.topic)
-        return {"success": True, "data": result}
+        extracted_data = await generate_syllabus(request.topic)
+        enriched_data = await enrich_roadmap_with_videos(extracted_data)
+        return {"success": True, "data": enriched_data}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

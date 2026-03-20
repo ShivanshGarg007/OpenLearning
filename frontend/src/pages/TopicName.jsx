@@ -8,12 +8,20 @@ export default function TopicName() {
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
+      localStorage.setItem('generation_request', JSON.stringify({
+        type: 'topic',
+        value: searchQuery.trim(),
+      }));
       navigate('/generating-progress');
     }
   };
 
   const handleTrendingClick = (topic) => {
     setSearchQuery(topic);
+    localStorage.setItem('generation_request', JSON.stringify({
+      type: 'topic',
+      value: topic,
+    }));
     navigate('/generating-progress');
   };
 

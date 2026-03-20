@@ -1,5 +1,37 @@
 import asyncio
+import re
+import urllib.parse
+import requests
 from youtubesearchpython import VideosSearch
+
+_YT_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+
+def _fallback_fetch_video(query: str):
+    """Fallback parser for YouTube search result page when library lookup fails."""
+    try:
+        q = urllib.parse.quote_plus(query)
+        url = f"https://www.youtube.com/results?search_query={q}"
+        response = requests.get(url, headers=_YT_HEADERS, timeout=10)
+        response.raise_for_status()
+
+        matches = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', response.text)
+        if not matches:
+            return None
+
+        video_id = matches[0]
+        return {
+            "video_id": video_id,
+            "title": query,
+            "url": f"https://www.youtube.com/watch?v={video_id}",
+            "thumbnail": f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg",
+        }
+    except Exception as e:
+        print(f"❌ Fallback YouTube parse failed for '{query}': {e}")
+        return None
 
 def _sync_fetch_video(query: str):
     """Synchronously fetches a video without needing an API key."""
@@ -15,10 +47,10 @@ def _sync_fetch_video(query: str):
                 "url": item['link'],
                 "thumbnail": item['thumbnails'][0]['url'] if item.get('thumbnails') else None
             }
-        return None
+        return _fallback_fetch_video(query)
     except Exception as e:
         print(f"❌ Python Error fetching query '{query}': {e}")
-        return None
+        return _fallback_fetch_video(query)
 
 async def fetch_single_video(query: str):
     """Pushes the synchronous search into a background thread to keep FastAPI fast."""

@@ -6,11 +6,32 @@ export default function ChoosePath() {
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [courseLink, setCourseLink] = useState('');
 
+  const parseRequestType = (value) => {
+    const input = value.trim();
+    if (!input) return null;
+
+    try {
+      const normalized = input.startsWith('http://') || input.startsWith('https://')
+        ? input
+        : `https://${input}`;
+      const parsed = new URL(normalized);
+      if (parsed.hostname.includes('.')) {
+        return { type: 'url', value: normalized };
+      }
+    } catch {
+      // Fall back to topic mode when text is not a valid URL.
+    }
+
+    return { type: 'topic', value: input };
+  };
+
   const handleLinkSubmit = (e) => {
     e.preventDefault();
-    if (courseLink.trim()) {
-      navigate('/generating-progress');
-    }
+    const request = parseRequestType(courseLink);
+    if (!request) return;
+
+    localStorage.setItem('generation_request', JSON.stringify(request));
+    navigate('/generating-progress');
   };
 
   return (
@@ -102,8 +123,8 @@ export default function ChoosePath() {
                   {showLinkInput && (
                     <form onSubmit={handleLinkSubmit} className="mt-4 flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
                       <input
-                        type="url"
-                        placeholder="Paste YouTube, Udemy, Coursera link..."
+                        type="text"
+                        placeholder="Paste a course link or type a topic..."
                         className="w-full px-4 py-3 bg-white border border-[#537D96]/30 rounded-lg text-sm focus:ring-2 focus:ring-[#537D96]/20 focus:border-[#537D96] outline-none transition-all"
                         value={courseLink}
                         onChange={(e) => setCourseLink(e.target.value)}
@@ -113,7 +134,7 @@ export default function ChoosePath() {
                         type="submit"
                         className="w-full py-2.5 bg-[#537D96] text-white rounded-lg text-sm font-medium hover:bg-[#456b82] transition-colors"
                       >
-                        Import Course
+                        Continue
                       </button>
                     </form>
                   )}

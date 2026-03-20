@@ -1,5 +1,33 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 
+function getUserProfile() {
+  try {
+    const raw = localStorage.getItem('user');
+    if (!raw) {
+      return { name: 'Learner', email: 'Signed in user', initials: 'LR' };
+    }
+
+    const parsed = JSON.parse(raw);
+    const name =
+      parsed.user_metadata?.full_name ||
+      parsed.user_metadata?.name ||
+      parsed.email ||
+      'Learner';
+    const email = parsed.email || 'Signed in user';
+
+    const initials = name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join('') || 'LR';
+
+    return { name, email, initials };
+  } catch {
+    return { name: 'Learner', email: 'Signed in user', initials: 'LR' };
+  }
+}
+
 const navItems = [
   { icon: 'dashboard', label: 'Dashboard', path: '/dashboard', filled: true },
   { icon: 'library_books', label: 'My Courses', path: '/roadmap' },
@@ -11,6 +39,7 @@ const navItems = [
 export default function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
+  const user = getUserProfile();
 
   const isActive = (path) => location.pathname === path;
 
@@ -55,14 +84,12 @@ export default function Sidebar() {
       {/* Profile */}
       <div className="mt-auto p-6 border-t border-[#E5E1D6]">
         <div className="flex items-center gap-3">
-          <img
-            alt="Profile"
-            className="w-10 h-10 rounded-full object-cover border border-white shadow-sm"
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuCi6McjuiDxkvcooUtuRvQFqTEiJb6mx8jVsGQsbObs5jiFpMVlDbdZpHIdZO4SuKargluKP6M2pYhNaZzdu_rASSKfpXZ4XdWSbUt1qi6bV7kkvdfy2Qi1RhsPjo5cHoC89-EBEihUJW7TKfzH49laO2tcqp-RYXuul89878tzRJNltVfZsEp_3Up9-A8hI24JrnJ6MxDPG9ijBm5iiMRtQ9OflU1wS0oB36lZ0JmiF5rMl7ZZiMo1_xrTs5yOUn7vFZRoQ9RqHxfY"
-          />
+          <div className="w-10 h-10 rounded-full bg-[#537D96] text-white flex items-center justify-center border border-white shadow-sm text-xs font-bold">
+            {user.initials}
+          </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-[#1a1a1a] truncate">Alex Morgan</p>
-            <p className="text-xs text-neutral-500 truncate">Premium Member</p>
+            <p className="text-sm font-semibold text-[#1a1a1a] truncate">{user.name}</p>
+            <p className="text-xs text-neutral-500 truncate">{user.email}</p>
           </div>
           <button className="text-neutral-400 hover:text-[#537D96] transition-colors">
             <span className="material-symbols-outlined">settings</span>

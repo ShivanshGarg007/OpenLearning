@@ -1,4 +1,6 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { ReactNode, useEffect } from 'react'
+import { supabase } from '@/lib/supabaseClient'
 import { SplineSceneBasic } from '@/components/SplineSceneBasic'
 import MainLayout from '@/components/MainLayout'
 import LandingPage from '@/pages/LandingPage'
@@ -14,9 +16,60 @@ import Mcq from '@/pages/Mcq'
 import Roadmap from '@/pages/Roadmap'
 import VideoPlayer from '@/pages/VideoPlayer'
 
+function OAuthHashHandler() {
+  const location = useLocation()
+
+  useEffect(() => {
+    const storeOAuthUser = async () => {
+      const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''))
+      const accessToken = hashParams.get('access_token')
+
+      if (!accessToken) {
+        return
+      }
+
+      localStorage.setItem('token', accessToken)
+
+      if (supabase) {
+        const { data } = await supabase.auth.getUser(accessToken)
+        if (data?.user) {
+          localStorage.setItem('user', JSON.stringify(data.user))
+        }
+      }
+
+      window.history.replaceState({}, document.title, `${location.pathname}${location.search}`)
+    }
+
+    storeOAuthUser()
+  }, [location.hash, location.pathname, location.search])
+
+  return null
+}
+
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const location = useLocation()
+
+  const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''))
+  const tokenFromHash = hashParams.get('access_token')
+
+  if (tokenFromHash && !localStorage.getItem('token')) {
+    localStorage.setItem('token', tokenFromHash)
+    window.history.replaceState({}, document.title, `${location.pathname}${location.search}`)
+  }
+
+  const isAuthenticated = Boolean(localStorage.getItem('token'))
+
+  if (!isAuthenticated) {
+    return <Navigate to="/signin" replace />
+  }
+
+  return <>{children}</>
+}
+
 function App() {
   return (
     <Router>
+      <OAuthHashHandler />
       <Routes>
         {/* Public pages — NO sidebar */}
         <Route
@@ -38,7 +91,13 @@ function App() {
         <Route path="/generating-progress" element={<GeneratingProgress />} />
 
         {/* App pages — WITH persistent sidebar via MainLayout */}
-        <Route element={<MainLayout />}>
+        <Route
+          element={
+            <ProtectedRoute>
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/community" element={<CommunityChat />} />
           <Route path="/mcq" element={<Mcq />} />

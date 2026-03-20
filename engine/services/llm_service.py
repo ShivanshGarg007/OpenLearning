@@ -1,7 +1,9 @@
 import os
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.messages import HumanMessage
+from langchain_core.prompts import ChatPromptTemplate
+from pydantic import BaseModel, Field
+from typing import List
 
 # Load environment variables from .env file
 load_dotenv()
@@ -9,18 +11,52 @@ load_dotenv()
 # Initialize the LLM professionally
 llm = ChatGoogleGenerativeAI(
     model="gemini-2.5-flash",
-    temperature=0.7,
+    temperature=0.4,
     max_retries=2
 )
 
-async def generate_syllabus(topic: str) -> str:
+
+class Topic(BaseModel):
+    title: str = Field(description="The title of the lesson topic")
+    description: str = Field(description="One to two lines about what the learner will study")
+    youtube_search_query: str = Field(description="High-quality YouTube search query for this topic")
+    bonus_content: bool = Field(description="True if this topic was added by AI to fill a learning gap")
+
+
+class Module(BaseModel):
+    module_title: str = Field(description="The module title")
+    topics: List[Topic] = Field(description="Topics inside this module")
+
+
+class CourseRoadmap(BaseModel):
+    course_title: str = Field(description="The overall learning path title")
+    estimated_difficulty: str = Field(description="Beginner, Intermediate, or Advanced")
+    modules: List[Module] = Field(description="Ordered modules")
+
+
+structured_llm = llm.with_structured_output(CourseRoadmap)
+
+async def generate_syllabus(topic: str) -> dict:
     """
-    A basic LangChain function to test the connection.
-    Later, this will hold your complex roadmap generation logic.
+    Generate a structured roadmap for a topic so frontend pages can render
+    real modules/topics without hardcoded placeholder content.
     """
-    prompt = f"Create a very brief, 3-bullet point syllabus for learning: {topic}"
-    
-    # Invoke the LangChain model
-    response = await llm.ainvoke([HumanMessage(content=prompt)])
-    
-    return response.content
+    prompt = ChatPromptTemplate.from_messages([
+        (
+            "system",
+            """You are an elite curriculum architect.
+Return a practical, industry-focused roadmap in strict structured format.
+Rules:
+1) Output 4-6 modules.
+2) Each module should contain 3-6 topics.
+3) Topic descriptions must be concise and clear.
+4) Set bonus_content=true only for AI-added bridge topics.
+5) Every topic must include a youtube_search_query optimized for free tutorials.
+6) Keep module ordering progressive from fundamentals to advanced practice.""",
+        ),
+        ("human", "Create a complete learning roadmap for: {topic}"),
+    ])
+
+    chain = prompt | structured_llm
+    result = await chain.ainvoke({"topic": topic})
+    return result.model_dump()

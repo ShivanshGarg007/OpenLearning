@@ -1,5 +1,6 @@
 import sys
 import asyncio
+import re
 from pydantic import BaseModel, Field
 from typing import List
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -38,6 +39,52 @@ llm = ChatGoogleGenerativeAI(
     max_retries=2
 )
 structured_llm = llm.with_structured_output(CourseRoadmap)
+
+
+def _normalize_roadmap(roadmap: dict, max_modules: int = 8, max_topics_per_module: int = 6) -> dict:
+    """Trim and sanitize roadmap so frontend gets stable, usable content."""
+    modules = roadmap.get("modules") or []
+    normalized_modules = []
+
+    for module_index, module in enumerate(modules[:max_modules]):
+        module_title = (module.get("module_title") or f"Module {module_index + 1}").strip()
+        topics = module.get("topics") or []
+        normalized_topics = []
+
+        for topic in topics[:max_topics_per_module]:
+            title = (topic.get("title") or "Untitled Topic").strip()
+            if not title:
+                continue
+
+            description = (topic.get("description") or f"Learn {title} in practical context.").strip()
+            query = (topic.get("youtube_search_query") or f"{title} tutorial").strip()
+            bonus = bool(topic.get("bonus_content", False))
+
+            # Keep search query clean and concise for better video matching.
+            query = re.sub(r"\s+", " ", query)[:140]
+
+            normalized_topics.append(
+                {
+                    "title": title,
+                    "description": description,
+                    "youtube_search_query": query,
+                    "bonus_content": bonus,
+                }
+            )
+
+        if normalized_topics:
+            normalized_modules.append(
+                {
+                    "module_title": module_title,
+                    "topics": normalized_topics,
+                }
+            )
+
+    return {
+        "course_title": (roadmap.get("course_title") or "Generated Course Roadmap").strip(),
+        "estimated_difficulty": (roadmap.get("estimated_difficulty") or "Intermediate").strip(),
+        "modules": normalized_modules,
+    }
 
 # ==========================================
 # 3. Thread-Isolated Extraction Logic
@@ -81,6 +128,8 @@ async def extract_roadmap_from_url(url: str):
         1. REMOVE JUNK: Ruthlessly delete marketing fluff, "course introduction/welcome" videos, setup/installation guides, community links, and redundant summaries. Keep only core educational concepts.
         2. IDENTIFY GAPS: Analyze the overall subject matter. If the course is missing crucial foundational concepts or highly relevant advanced topics, ADD THEM into the appropriate modules to make the roadmap perfect.
         3. FLAG BONUS CONTENT: For any topic you extracted directly from the text, set 'bonus_content' to false. For any topic YOU added to fill a gap, set 'bonus_content' to true.
+        4. SIZE LIMITS: Output 5-8 modules only. Output 3-6 topics per module only.
+        5. DEDUPLICATE: Avoid repeated topics/modules and keep titles concise.
         
         Structure the output strictly as a logical, highly curated course roadmap. Ensure the output is consistent and professional."""),
         ("human", "Extract and enhance the roadmap from the following webpage content:\n\n{content}")
@@ -88,5 +137,5 @@ async def extract_roadmap_from_url(url: str):
 
     chain = prompt | structured_llm
     result = await chain.ainvoke({"content": page_content})
-    
-    return result.model_dump()
+
+    return _normalize_roadmap(result.model_dump())

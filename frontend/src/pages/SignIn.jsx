@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import OLButton from '@/components/OLButton';
 import OLInput from '@/components/OLInput';
+import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 
-const API_BASE = 'http://localhost:3000';
+const OAUTH_PROVIDERS = {
+  google: 'google',
+  github: 'github',
+};
 
 export default function SignIn() {
   const navigate = useNavigate();
@@ -17,17 +21,20 @@ export default function SignIn() {
     setError('');
     setLoading(true);
 
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env');
+      setLoading(false);
+      return;
+    }
+
     try {
-      const res = await fetch(`${API_BASE}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+      const { data, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
       });
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || 'Login failed. Please check your credentials.');
+      if (authError) {
+        setError(authError.message || 'Login failed. Please check your credentials.');
         setLoading(false);
         return;
       }
@@ -41,23 +48,42 @@ export default function SignIn() {
       }
 
       navigate('/dashboard');
-    } catch {
-      setError('Network error. Is the server running?');
+    } catch (err) {
+      setError(err?.message || 'Login failed. Please try again.');
       setLoading(false);
     }
   };
 
   const handleOAuth = async (provider) => {
     try {
-      const res = await fetch(`${API_BASE}/auth/oauth/${provider}`);
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        setError(data.error || 'OAuth failed.');
+      if (!isSupabaseConfigured || !supabase) {
+        setError('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env');
+        return;
       }
-    } catch {
-      setError('Network error. Is the server running?');
+
+      const selectedProvider = OAUTH_PROVIDERS[provider];
+      if (!selectedProvider) {
+        setError('This OAuth provider is not enabled yet.');
+        return;
+      }
+
+      const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: selectedProvider,
+        options: {
+          redirectTo: `${window.location.origin}/dashboard`,
+        },
+      });
+
+      if (oauthError) {
+        setError(oauthError.message || 'OAuth failed.');
+        return;
+      }
+
+      if (data?.url) {
+        window.location.href = data.url;
+      }
+    } catch (err) {
+      setError(err?.message || 'OAuth failed.');
     }
   };
 
