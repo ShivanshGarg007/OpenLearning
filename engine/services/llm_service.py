@@ -21,6 +21,7 @@ class Topic(BaseModel):
     description: str = Field(description="One to two lines about what the learner will study")
     youtube_search_query: str = Field(description="High-quality YouTube search query for this topic")
     bonus_content: bool = Field(description="True if this topic was added by AI to fill a learning gap")
+    transcription: str = Field(description="A detailed transcription or summary of what will be covered in the video for this topic")
 
 
 class Module(BaseModel):

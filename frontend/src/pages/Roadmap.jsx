@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getRoadmap, getProgress, flattenTopics } from '@/lib/learningStorage';
+import { useNavigate } from 'react-router-dom';
+import { getRoadmap, getProgress, flattenTopics, setCurrentTopicIndex } from '@/lib/learningStorage';
 
 function buildTopicResources(topicTitle, moduleTitle, courseTitle) {
   const rawQuery = [topicTitle, moduleTitle, courseTitle].filter(Boolean).join(' ').trim();
@@ -14,7 +15,6 @@ function buildTopicResources(topicTitle, moduleTitle, courseTitle) {
     { label: 'Wikipedia', url: `https://en.wikipedia.org/w/index.php?search=${topicQuery}` },
     { label: 'Stack Overflow', url: `https://stackoverflow.com/search?q=${topicQuery}` },
     { label: 'Reddit', url: `https://www.reddit.com/search/?q=${query}` },
-    { label: 'Video', url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`explainer video ${topicOnly}`)}` },
   ];
 }
 
@@ -102,6 +102,7 @@ async function fetchBestFreeBook(topicTitle, moduleTitle, courseTitle) {
 }
 
 export default function Roadmap() {
+  const navigate = useNavigate();
   const [roadmap, setRoadmap] = useState(null);
   const [completedTopics, setCompletedTopics] = useState(0);
   const [bookSuggestions, setBookSuggestions] = useState({});
@@ -161,6 +162,15 @@ export default function Roadmap() {
     }
   };
 
+  const handleTopicClick = async (topicIndex) => {
+    try {
+      await setCurrentTopicIndex(topicIndex);
+      navigate('/video-player');
+    } catch (error) {
+      console.error('Failed to navigate to video:', error);
+    }
+  };
+
   return (
     <div className="w-full min-h-full text-[#1a1a1a] selection:bg-[#537D96]/20">
       <div className="w-full p-6 lg:p-10">
@@ -214,7 +224,11 @@ export default function Roadmap() {
                     const loadingBook = bookLoading[key];
 
                     return (
-                      <div key={`${topic.title}-${topicIndex}`} className="p-4 rounded-xl border border-[#E5E1D6] bg-[#FDFBF7]">
+                      <div
+                        key={`${topic.title}-${topicIndex}`}
+                        onClick={() => handleTopicClick(flatIndex)}
+                        className="p-4 rounded-xl border border-[#E5E1D6] bg-[#FDFBF7] cursor-pointer hover:bg-[#F5F1E8] transition-colors"
+                      >
                         <div className="flex items-center justify-between gap-4 mb-1">
                           <h3 className="font-semibold text-[#1a1a1a]">{topic.title}</h3>
                           {done && (
@@ -224,7 +238,7 @@ export default function Roadmap() {
                           )}
                         </div>
                         <p className="text-sm text-[#525252]">{topic.description}</p>
-                        <div className="mt-3 flex flex-wrap gap-2">
+                        <div className="mt-3 flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
                           {resources.map((resource) => (
                             <a
                               key={resource.label}
@@ -237,7 +251,7 @@ export default function Roadmap() {
                             </a>
                           ))}
                         </div>
-                        <div className="mt-3">
+                        <div className="mt-3" onClick={(e) => e.stopPropagation()}>
                           <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7A85] mb-2">Best Free Book</p>
 
                           {!suggestedBook && (

@@ -271,6 +271,66 @@ export async function markCurrentTopicComplete() {
   }
 }
 
+export async function setCurrentTopicIndex(topicIndex: number) {
+  if (!isSupabaseConfigured || !supabase) {
+    const current = await getCurrentTopic();
+    setFallbackProgress({
+      ...current.progress,
+      current_topic_index: topicIndex,
+    });
+    return;
+  }
+
+  const userId = await getUserId();
+  if (!userId) {
+    throw new Error('User session not found. Please sign in again.');
+  }
+
+  const { error } = await supabase
+    .from('learning_progress')
+    .update({
+      current_topic_index: topicIndex,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('user_id', userId);
+
+  if (error) {
+    if (isSchemaCacheError(error)) {
+      const current = await getCurrentTopic();
+      setFallbackProgress({
+        ...current.progress,
+        current_topic_index: topicIndex,
+      });
+      return;
+    }
+    throw error;
+  }
+}
+
+export async function navigateToNextTopic() {
+  const current = await getCurrentTopic();
+  const nextIndex = Math.min(current.currentIndex + 1, current.totalTopics - 1);
+  
+  if (nextIndex === current.currentIndex) {
+    throw new Error('Already at the last topic');
+  }
+  
+  await setCurrentTopicIndex(nextIndex);
+  return nextIndex;
+}
+
+export async function navigateToPreviousTopic() {
+  const current = await getCurrentTopic();
+  const prevIndex = Math.max(current.currentIndex - 1, 0);
+  
+  if (prevIndex === current.currentIndex) {
+    throw new Error('Already at the first topic');
+  }
+  
+  await setCurrentTopicIndex(prevIndex);
+  return prevIndex;
+}
+
 export async function getCommunityMessages(limit = 50) {
   if (!isSupabaseConfigured || !supabase) return getFallbackCommunityMessages().slice(-limit);
 
