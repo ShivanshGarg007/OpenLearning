@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getCurrentTopic, markCurrentTopicComplete } from '@/lib/learningStorage';
+import { getCurrentTopic, markCurrentTopicComplete, navigateToNextTopic, navigateToPreviousTopic } from '@/lib/learningStorage';
 
 function toEmbedUrl(url) {
   if (!url) return '';
@@ -13,6 +13,7 @@ export default function VideoPlayer() {
   const [refreshTick, setRefreshTick] = useState(0);
   const [current, setCurrent] = useState({ topic: null, currentIndex: 0, totalTopics: 0 });
   const [isMarking, setIsMarking] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -42,6 +43,34 @@ export default function VideoPlayer() {
       setRefreshTick((prev) => prev + 1);
     } finally {
       setIsMarking(false);
+    }
+  };
+
+  const onNextVideo = async () => {
+    if (isNavigating || current.currentIndex >= current.totalTopics - 1) return;
+
+    setIsNavigating(true);
+    try {
+      await navigateToNextTopic();
+      setRefreshTick((prev) => prev + 1);
+    } catch (error) {
+      console.error('Failed to navigate to next video:', error);
+    } finally {
+      setIsNavigating(false);
+    }
+  };
+
+  const onPreviousVideo = async () => {
+    if (isNavigating || current.currentIndex <= 0) return;
+
+    setIsNavigating(true);
+    try {
+      await navigateToPreviousTopic();
+      setRefreshTick((prev) => prev + 1);
+    } catch (error) {
+      console.error('Failed to navigate to previous video:', error);
+    } finally {
+      setIsNavigating(false);
     }
   };
 
@@ -81,16 +110,58 @@ export default function VideoPlayer() {
 
             <div className="flex items-center justify-between gap-4">
               <div className="text-sm text-gray-500">{topic?.module_title || 'No module selected'}</div>
-              <button
-                onClick={onMarkComplete}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#537D96] hover:bg-[#426478] text-white text-sm font-medium transition-colors shadow-sm"
-                disabled={!topic || isMarking}
-              >
-                <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                {isMarking ? 'Saving...' : 'Mark Complete'}
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={onPreviousVideo}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={current.currentIndex <= 0 || isNavigating}
+                >
+                  <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+                  Previous
+                </button>
+                <button
+                  onClick={onMarkComplete}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#537D96] hover:bg-[#426478] text-white text-sm font-medium transition-colors shadow-sm disabled:opacity-50"
+                  disabled={!topic || isMarking}
+                >
+                  <span className="material-symbols-outlined text-[18px]">check_circle</span>
+                  {isMarking ? 'Saving...' : 'Mark Complete'}
+                </button>
+                <button
+                  onClick={onNextVideo}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={current.currentIndex >= current.totalTopics - 1 || isNavigating}
+                >
+                  Next
+                  <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </button>
+              </div>
             </div>
           </div>
+
+          {topic?.transcription && topic.transcription.trim().length > 0 ? (
+            <div className="bg-white p-6 rounded-2xl border border-gray-200">
+              <h2 className="text-lg font-bold text-[#1a1a1a] mb-4" style={{ fontFamily: "'Lexend', sans-serif" }}>
+                Transcription
+              </h2>
+              <div className="max-h-64 overflow-y-auto p-4 bg-[#F9F8F6] rounded-lg border border-[#E5E1D6]">
+                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+                  {topic.transcription}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white p-6 rounded-2xl border border-gray-200">
+              <h2 className="text-lg font-bold text-[#1a1a1a] mb-4" style={{ fontFamily: "'Lexend', sans-serif" }}>
+                Summary
+              </h2>
+              <div className="p-4 bg-[#F9F8F6] rounded-lg border border-[#E5E1D6]">
+                <p className="text-sm text-gray-700 leading-relaxed">
+                  {topic?.description || 'No transcription available for this lesson.'}
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </main>
     </div>

@@ -4,27 +4,52 @@ function getUserProfile() {
   try {
     const raw = localStorage.getItem('user');
     if (!raw) {
-      return { name: 'Learner', email: 'Signed in user', initials: 'LR' };
+      return { name: 'LEARNER', email: 'Signed in user', initials: 'LR' };
     }
 
     const parsed = JSON.parse(raw);
-    const name =
+    let nameRaw =
       parsed.user_metadata?.full_name ||
-      parsed.user_metadata?.name ||
-      parsed.email ||
-      'Learner';
+      parsed.user_metadata?.name;
+
     const email = parsed.email || 'Signed in user';
 
-    const initials = name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join('') || 'LR';
+    if (!nameRaw && email.includes('@')) {
+      const emailPrefix = email.split('@')[0];
+      nameRaw = emailPrefix.replace(/[0-9]+$/, '');
+      if (nameRaw.length > 5) {
+        // Just a little heuristic to look like the image: "anusoni" -> "anu soni"
+        // if no proper name is provided, better than nothing!
+        // but let's just use it as is for default
+      }
+    } else if (!nameRaw) {
+      nameRaw = 'Learner';
+    }
 
-    return { name, email, initials };
+    // Format final name (make it uppercase to match screenshot)
+    const name = nameRaw.toUpperCase().replace(/\./g, ' ');
+
+    let initials = 'LR';
+    // If the name has spaces, take first letter of first two words. Otherwise take first two letters.
+    const parts = name.split(/[\s_-]/).filter(Boolean);
+    if (parts.length > 1) {
+      initials = (parts[0][0] + parts[1][0]).toUpperCase();
+    } else if (name.length > 1) {
+      // e.g. ANUSONI -> AS ?
+      // to match "ANU SONI" from "anusoni" we can't reliably guess where to split.
+      // But if the user provides the name from oauth "Anu Soni", it split perfectly.
+      initials = name.substring(0, 2).toUpperCase();
+    }
+
+    // Format email for display e.g. anusoni25...
+    let displayEmail = email.toLowerCase();
+    if (displayEmail.length > 15) {
+      displayEmail = displayEmail.substring(0, 11) + '...';
+    }
+
+    return { name, email: displayEmail, initials };
   } catch {
-    return { name: 'Learner', email: 'Signed in user', initials: 'LR' };
+    return { name: 'LEARNER', email: 'Signed in user', initials: 'LR' };
   }
 }
 
@@ -84,16 +109,33 @@ export default function Sidebar() {
       {/* Profile */}
       <div className="mt-auto p-6 border-t border-[#E5E1D6]">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#537D96] text-white flex items-center justify-center border border-white shadow-sm text-xs font-bold">
+          <div className="w-10 h-10 rounded-full bg-[#537D96] text-white flex items-center justify-center border border-white shadow-sm text-sm font-bold">
             {user.initials}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-[#1a1a1a] truncate">{user.name}</p>
+            <p className="text-sm font-semibold text-[#1a1a1a] truncate tracking-wide">{user.name}</p>
             <p className="text-xs text-neutral-500 truncate">{user.email}</p>
           </div>
-          <button className="text-neutral-400 hover:text-[#537D96] transition-colors">
-            <span className="material-symbols-outlined">settings</span>
-          </button>
+          <div className="flex items-center gap-1">
+            <button 
+              onClick={async () => {
+                // try to sign out from supabase if configured
+                try {
+                  const { supabase } = await import('@/lib/supabaseClient');
+                  await supabase.auth.signOut();
+                } catch (e) {
+                  // Ignore if it fails
+                }
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                navigate('/signin');
+              }}
+              className="text-neutral-400 hover:text-[#537D96] transition-colors p-1"
+              title="Logout"
+            >
+              <span className="material-symbols-outlined text-[20px]">logout</span>
+            </button>
+          </div>
         </div>
       </div>
     </aside>
