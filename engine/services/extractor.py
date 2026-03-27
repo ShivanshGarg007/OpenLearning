@@ -1,6 +1,9 @@
 import sys
 import asyncio
 import re
+from urllib.parse import urlsplit, urlunsplit
+import httpx
+from bs4 import BeautifulSoup
 from pydantic import BaseModel, Field
 from typing import List
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -86,6 +89,29 @@ def _normalize_roadmap(roadmap: dict, max_modules: int = 8, max_topics_per_modul
         "modules": normalized_modules,
     }
 
+def _normalize_url(raw_url: str) -> str:
+    url = (raw_url or "").strip()
+    if not url:
+        return url
+    if not re.match(r"^https?://", url):
+        url = f"https://{url}"
+    parts = urlsplit(url)
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, parts.query, ""))
+
+async def _fetch_fallback_content(url: str) -> str:
+    headers = {
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    async with httpx.AsyncClient(timeout=30, follow_redirects=True, headers=headers) as client:
+        response = await client.get(url)
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, "html.parser")
+        for tag in soup(["script", "style", "noscript"]):
+            tag.decompose()
+        text = " ".join(soup.get_text(separator=" ").split())
+        return text[:120000]
+
 # ==========================================
 # 3. Thread-Isolated Extraction Logic
 # ==========================================
@@ -115,9 +141,13 @@ def run_crawler_in_thread(url: str) -> str:
 
 async def extract_roadmap_from_url(url: str):
     """Passes the isolated crawler to FastAPI and uses Gemini to extract the syllabus."""
-    
-    print(f"\n🚀 Launching isolated headless browser to scrape: {url}...")
-    page_content = await asyncio.to_thread(run_crawler_in_thread, url)
+    normalized_url = _normalize_url(url)
+    print(f"\n🚀 Launching isolated headless browser to scrape: {normalized_url}...")
+    try:
+        page_content = await asyncio.to_thread(run_crawler_in_thread, normalized_url)
+    except Exception as error:
+        print(f"⚠️  Crawler failed: {error}. Falling back to direct fetch...")
+        page_content = await _fetch_fallback_content(normalized_url)
     print("✅ Content scraped successfully! Handing off to Gemini for Auditing...")
 
     # 👇 NEW PROMPT LOGIC ADDED HERE

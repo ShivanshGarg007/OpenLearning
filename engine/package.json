@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "python -m uvicorn main:app --reload --port 8000",
+    "dev": "./.venv/bin/python -m uvicorn main:app --reload --port 8000",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
