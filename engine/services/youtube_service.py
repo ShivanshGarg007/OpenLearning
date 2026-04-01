@@ -35,10 +35,14 @@ def _fallback_fetch_video(query: str):
 
 def _sync_fetch_video(query: str):
     """Synchronously fetches a video without needing an API key."""
+    fallback = _fallback_fetch_video(query)
+    if fallback:
+        return fallback
+
     try:
         videosSearch = VideosSearch(query, limit=1)
         result = videosSearch.result()
-        
+
         if result and result.get('result'):
             item = result['result'][0]
             return {
@@ -47,10 +51,10 @@ def _sync_fetch_video(query: str):
                 "url": item['link'],
                 "thumbnail": item['thumbnails'][0]['url'] if item.get('thumbnails') else None
             }
-        return _fallback_fetch_video(query)
     except Exception as e:
         print(f"❌ Python Error fetching query '{query}': {e}")
-        return _fallback_fetch_video(query)
+
+    return None
 
 async def fetch_single_video(query: str):
     """Pushes the synchronous search into a background thread to keep FastAPI fast."""

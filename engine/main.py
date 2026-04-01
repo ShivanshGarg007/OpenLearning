@@ -25,11 +25,15 @@ class TopicRequest(BaseModel):
 @app.post("/api/generate-roadmap")
 async def create_roadmap(request: TopicRequest):
     try:
+        if not request.topic or not request.topic.strip():
+            raise HTTPException(status_code=400, detail="Topic is required.")
         extracted_data = await generate_syllabus(request.topic)
         enriched_data = await enrich_roadmap_with_videos(extracted_data)
         return {"success": True, "data": enriched_data}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=f"Failed to generate roadmap: {e}")
 
 class UrlRequest(BaseModel):
     url: str
@@ -37,6 +41,8 @@ class UrlRequest(BaseModel):
 @app.post("/api/extract-course")
 async def extract_course(request: UrlRequest):
     try:
+        if not request.url or not request.url.strip():
+            raise HTTPException(status_code=400, detail="URL is required.")
         # 1. Scrape the site and force Gemini to build the JSON roadmap
         extracted_data = await extract_roadmap_from_url(request.url)
         
@@ -45,5 +51,7 @@ async def extract_course(request: UrlRequest):
         
         # 3. Return the final, fully-featured curriculum!
         return {"success": True, "data": enriched_data}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=502, detail=f"Failed to extract course content: {e}")
