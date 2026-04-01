@@ -56,28 +56,31 @@ def _sync_fetch_video(query: str):
 
     return None
 
-async def fetch_single_video(query: str):
+async def fetch_single_video(query: str, language: str = None):
     """Pushes the synchronous search into a background thread to keep FastAPI fast."""
+    if language:
+        # Appending language instruction to the search query
+        query = f"{query} in {language} language"
     return await asyncio.to_thread(_sync_fetch_video, query)
 
-async def _attach_video_to_topic(topic: dict):
+async def _attach_video_to_topic(topic: dict, language: str = None):
     """Helper function to fetch the video and attach it directly to the topic dictionary."""
     query = topic.get("youtube_search_query")
     if query:
-        video_data = await fetch_single_video(query)
+        video_data = await fetch_single_video(query, language)
         topic["video"] = video_data 
 
-async def enrich_roadmap_with_videos(roadmap_data: dict) -> dict:
+async def enrich_roadmap_with_videos(roadmap_data: dict, language: str = None) -> dict:
     """
     Takes the extracted Gemini JSON, extracts all queries, 
     and fetches the YouTube videos concurrently using the unofficial scraper.
     """
-    print("\n🎬 Fetching YouTube videos for all topics (No API Key needed!)...")
+    print(f"\n🎬 Fetching YouTube videos for all topics (No API Key needed!). Language constraint: {language or 'None'}")
     tasks = []
     
     for module in roadmap_data.get("modules", []):
         for topic in module.get("topics", []):
-            tasks.append(_attach_video_to_topic(topic))
+            tasks.append(_attach_video_to_topic(topic, language))
             
     await asyncio.gather(*tasks)
     

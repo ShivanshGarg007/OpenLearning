@@ -34,9 +34,9 @@ export default function GeneratingProgress() {
         let response;
 
         if (request.type === 'url') {
-          response = await generateRoadmapFromUrl(request.value);
+          response = await generateRoadmapFromUrl(request.value, request.language);
         } else {
-          response = await generateRoadmapFromTopic(request.value);
+          response = await generateRoadmapFromTopic(request.value, request.language);
         }
 
         if (!mounted) return;

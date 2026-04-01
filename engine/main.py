@@ -21,14 +21,15 @@ app.add_middleware(
 
 class TopicRequest(BaseModel):
     topic: str
+    language: str | None = None
 
 @app.post("/api/generate-roadmap")
 async def create_roadmap(request: TopicRequest):
     try:
         if not request.topic or not request.topic.strip():
             raise HTTPException(status_code=400, detail="Topic is required.")
-        extracted_data = await generate_syllabus(request.topic)
-        enriched_data = await enrich_roadmap_with_videos(extracted_data)
+        extracted_data = await generate_syllabus(request.topic) # update this to support language
+        enriched_data = await enrich_roadmap_with_videos(extracted_data, request.language)
         return {"success": True, "data": enriched_data}
     except HTTPException:
         raise
@@ -37,6 +38,7 @@ async def create_roadmap(request: TopicRequest):
 
 class UrlRequest(BaseModel):
     url: str
+    language: str | None = None
 
 @app.post("/api/extract-course")
 async def extract_course(request: UrlRequest):
@@ -47,7 +49,7 @@ async def extract_course(request: UrlRequest):
         extracted_data = await extract_roadmap_from_url(request.url)
         
         # 2. Pass that JSON to YouTube to attach the free video links
-        enriched_data = await enrich_roadmap_with_videos(extracted_data)
+        enriched_data = await enrich_roadmap_with_videos(extracted_data, request.language)
         
         # 3. Return the final, fully-featured curriculum!
         return {"success": True, "data": enriched_data}

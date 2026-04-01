@@ -5,29 +5,45 @@ export default function ChoosePath() {
   const navigate = useNavigate();
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [courseLink, setCourseLink] = useState('');
+  const [languages, setLanguages] = useState({ english: true, hindi: false });
 
-  const parseRequestType = (value) => {
+  const getLanguageString = () => {
+    if (languages.hindi && languages.english) return 'Hindi and English';
+    if (languages.hindi) return 'Hindi';
+    if (languages.english) return 'English';
+    return '';
+  };
+
+  const parseRequestType = (value, language) => {
     const input = value.trim();
     if (!input) return null;
 
+    let res = null;
     try {
       const normalized = input.startsWith('http://') || input.startsWith('https://')
         ? input
         : `https://${input}`;
       const parsed = new URL(normalized);
       if (parsed.hostname.includes('.')) {
-        return { type: 'url', value: normalized };
+        res = { type: 'url', value: normalized };
       }
     } catch {
       // Fall back to topic mode when text is not a valid URL.
     }
 
-    return { type: 'topic', value: input };
+    if (!res) {
+      res = { type: 'topic', value: input };
+    }
+
+    if (language && language.trim()) {
+      res.language = language.trim();
+    }
+    return res;
   };
 
   const handleLinkSubmit = (e) => {
     e.preventDefault();
-    const request = parseRequestType(courseLink);
+    const request = parseRequestType(courseLink, getLanguageString());
     if (!request) return;
 
     localStorage.setItem('generation_request', JSON.stringify(request));
@@ -130,6 +146,27 @@ export default function ChoosePath() {
                         onChange={(e) => setCourseLink(e.target.value)}
                         autoFocus
                       />
+                      <div className="flex gap-4 items-center px-1">
+                        <span className="text-sm text-[#525252]">Language:</span>
+                        <label className="flex items-center gap-2 text-sm text-[#1A1A1A] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="rounded border-[#537D96]/30 text-[#537D96] focus:ring-[#537D96]"
+                            checked={languages.english}
+                            onChange={() => setLanguages(prev => ({ ...prev, english: !prev.english }))}
+                          />
+                          English
+                        </label>
+                        <label className="flex items-center gap-2 text-sm text-[#1A1A1A] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="rounded border-[#537D96]/30 text-[#537D96] focus:ring-[#537D96]"
+                            checked={languages.hindi}
+                            onChange={() => setLanguages(prev => ({ ...prev, hindi: !prev.hindi }))}
+                          />
+                          Hindi
+                        </label>
+                      </div>
                       <button
                         type="submit"
                         className="w-full py-2.5 bg-[#537D96] text-white rounded-lg text-sm font-medium hover:bg-[#456b82] transition-colors"
