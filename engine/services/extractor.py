@@ -19,7 +19,7 @@ load_dotenv()
 class Topic(BaseModel):
     title: str = Field(description="The exact title of the lesson or topic")
     description: str = Field(description="A brief 1-2 sentence summary of what the user will learn.")
-    youtube_search_query: str = Field(description="A highly optimized search query to find the best free tutorial video for this specific topic on YouTube.")
+    youtube_search_query: str = Field(description="A highly optimized search query to find the best free long-form tutorial video for this specific topic on YouTube. Avoid queries that might return YouTube Shorts.")
     # 👇 NEW FIELD ADDED HERE
     bonus_content: bool = Field(description="Set to False if this topic was in the scraped text. Set to True ONLY if you generated this topic yourself to fill a learning gap.")
 
