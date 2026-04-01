@@ -1,81 +1,25 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 
-const FALLBACK_ROADMAP_KEY = 'roadmap_data';
-const FALLBACK_PROGRESS_KEY = 'learning_progress';
-const FALLBACK_COMMUNITY_KEY = 'community_messages_fallback';
-
-function isSchemaCacheError(error: any) {
-  const message = String(error?.message || '').toLowerCase();
-  const details = String(error?.details || '').toLowerCase();
-  return (
-    error?.code === 'PGRST205' ||
-    message.includes('could not find the table') ||
-    message.includes('schema cache') ||
-    details.includes('schema cache')
-  );
-}
-
-function saveFallbackRoadmap(roadmap: any) {
-  localStorage.setItem(FALLBACK_ROADMAP_KEY, JSON.stringify(roadmap));
-  localStorage.setItem(
-    FALLBACK_PROGRESS_KEY,
-    JSON.stringify({
-      current_topic_index: 0,
-      completed_topics: 0,
-      learning_minutes: 0,
-      learning_streak: 0,
-      certificates: 0,
-    }),
-  );
-}
-
-function getFallbackRoadmap() {
-  try {
-    const raw = localStorage.getItem(FALLBACK_ROADMAP_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function getDefaultProgress() {
-  return {
-    current_topic_index: 0,
-    completed_topics: 0,
-    learning_minutes: 0,
-    learning_streak: 0,
-    certificates: 0,
-  };
-}
-
-function getFallbackProgress() {
-  try {
-    const raw = localStorage.getItem(FALLBACK_PROGRESS_KEY);
-    return raw ? JSON.parse(raw) : getDefaultProgress();
-  } catch {
-    return getDefaultProgress();
-  }
-}
-
-function setFallbackProgress(progress: any) {
-  localStorage.setItem(FALLBACK_PROGRESS_KEY, JSON.stringify(progress));
-}
-
-function getFallbackCommunityMessages() {
-  try {
-    const raw = localStorage.getItem(FALLBACK_COMMUNITY_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-function setFallbackCommunityMessages(messages: any[]) {
-  localStorage.setItem(FALLBACK_COMMUNITY_KEY, JSON.stringify(messages));
-}
-
 async function getUserId() {
   if (!isSupabaseConfigured || !supabase) return null;
+
+  // Sync any manually stored token into Supabase's native auth state if it's missing
+  const localToken = localStorage.getItem('token');
+  const { data: sessionData } = await supabase.auth.getSession();
+  
+  if (!sessionData?.session && localToken) {
+    // Attempt to hydrate the supabase client state with the token
+    const { data: authData } = await supabase.auth.getUser(localToken);
+    if (authData?.user) {
+      // Force set the session for subsequent database calls
+      await supabase.auth.setSession({
+        access_token: localToken,
+        refresh_token: localStorage.getItem('refresh_token') || localToken,
+      });
+      return authData.user.id;
+    }
+  }
+  
   const { data } = await supabase.auth.getUser();
   return data?.user?.id || null;
 }
@@ -102,10 +46,7 @@ export function flattenTopics(roadmap: any) {
 }
 
 export async function saveRoadmap(roadmap: any) {
-  if (!isSupabaseConfigured || !supabase) {
-    saveFallbackRoadmap(roadmap);
-    return;
-  }
+  if (!isSupabaseConfigured || !supabase) throw new Error('Supabase is not configured.');
 
   const userId = await getUserId();
   if (!userId) throw new Error('User session not found. Please sign in again.');
@@ -121,13 +62,7 @@ export async function saveRoadmap(roadmap: any) {
     .select('id')
     .single();
 
-  if (roadmapError) {
-    if (isSchemaCacheError(roadmapError)) {
-      saveFallbackRoadmap(roadmap);
-      return;
-    }
-    throw roadmapError;
-  }
+  if (roadmapError) throw roadmapError;
 
   const { error: progressError } = await supabase
     .from('learning_progress')
@@ -141,13 +76,11 @@ export async function saveRoadmap(roadmap: any) {
       certificates: 0,
     }, { onConflict: 'user_id' });
 
-  if (progressError && !isSchemaCacheError(progressError)) {
-    throw progressError;
-  }
+  if (progressError) throw progressError;
 }
 
 export async function getRoadmap() {
-  if (!isSupabaseConfigured || !supabase) return getFallbackRoadmap();
+  if (!isSupabaseConfigured || !supabase) return null;
 
   const userId = await getUserId();
   if (!userId) return null;
@@ -160,14 +93,7 @@ export async function getRoadmap() {
     .limit(1)
     .maybeSingle();
 
-  if (error) {
-    if (isSchemaCacheError(error)) {
-      return getFallbackRoadmap();
-    }
-    return null;
-  }
-
-  if (!data) return getFallbackRoadmap();
+  if (error || !data) return null;
 
   return {
     ...(data.raw_json || {}),
@@ -178,14 +104,18 @@ export async function getRoadmap() {
 }
 
 export async function getProgress() {
-  if (!isSupabaseConfigured || !supabase) {
-    return getFallbackProgress();
-  }
+  const defaultProgress = {
+    current_topic_index: 0,
+    completed_topics: 0,
+    learning_minutes: 0,
+    learning_streak: 0,
+    certificates: 0,
+  };
+
+  if (!isSupabaseConfigured || !supabase) return defaultProgress;
 
   const userId = await getUserId();
-  if (!userId) {
-    return getFallbackProgress();
-  }
+  if (!userId) return defaultProgress;
 
   const { data, error } = await supabase
     .from('learning_progress')
@@ -193,16 +123,14 @@ export async function getProgress() {
     .eq('user_id', userId)
     .maybeSingle();
 
-  if (error && isSchemaCacheError(error)) {
-    return getFallbackProgress();
-  }
+  if (error || !data) return defaultProgress;
 
   return {
-    current_topic_index: data?.current_topic_index || 0,
-    completed_topics: data?.completed_topics || 0,
-    learning_minutes: data?.learning_minutes || 0,
-    learning_streak: data?.learning_streak || 0,
-    certificates: data?.certificates || 0,
+    current_topic_index: data.current_topic_index || 0,
+    completed_topics: data.completed_topics || 0,
+    learning_minutes: data.learning_minutes || 0,
+    learning_streak: data.learning_streak || 0,
+    certificates: data.certificates || 0,
   };
 }
 
@@ -222,22 +150,10 @@ export async function getCurrentTopic() {
 }
 
 export async function markCurrentTopicComplete() {
-  if (!isSupabaseConfigured || !supabase) {
-    const current = await getCurrentTopic();
-    const nextIndex = current.currentIndex < current.totalTopics - 1 ? current.currentIndex + 1 : current.currentIndex;
-    setFallbackProgress({
-      ...current.progress,
-      current_topic_index: nextIndex,
-      completed_topics: Math.min(current.totalTopics, (current.progress.completed_topics || 0) + 1),
-      learning_minutes: (current.progress.learning_minutes || 0) + 20,
-    });
-    return;
-  }
+  if (!isSupabaseConfigured || !supabase) throw new Error('Supabase is not configured.');
 
   const userId = await getUserId();
-  if (!userId) {
-    throw new Error('User session not found. Please sign in again.');
-  }
+  if (!userId) throw new Error('User session not found. Please sign in again.');
 
   const current = await getCurrentTopic();
   const currentIndex = current.currentIndex;
@@ -246,7 +162,7 @@ export async function markCurrentTopicComplete() {
   const learningMinutes = current.progress.learning_minutes || 0;
 
   const nextIndex = currentIndex < totalTopics - 1 ? currentIndex + 1 : currentIndex;
-
+  
   const { error } = await supabase
     .from('learning_progress')
     .update({
@@ -257,34 +173,14 @@ export async function markCurrentTopicComplete() {
     })
     .eq('user_id', userId);
 
-  if (error) {
-    if (isSchemaCacheError(error)) {
-      setFallbackProgress({
-        ...current.progress,
-        current_topic_index: nextIndex,
-        completed_topics: Math.min(totalTopics, completed + 1),
-        learning_minutes: learningMinutes + 20,
-      });
-      return;
-    }
-    throw error;
-  }
+  if (error) throw error;
 }
 
 export async function setCurrentTopicIndex(topicIndex: number) {
-  if (!isSupabaseConfigured || !supabase) {
-    const current = await getCurrentTopic();
-    setFallbackProgress({
-      ...current.progress,
-      current_topic_index: topicIndex,
-    });
-    return;
-  }
+  if (!isSupabaseConfigured || !supabase) throw new Error('Supabase is not configured.');
 
   const userId = await getUserId();
-  if (!userId) {
-    throw new Error('User session not found. Please sign in again.');
-  }
+  if (!userId) throw new Error('User session not found. Please sign in again.');
 
   const { error } = await supabase
     .from('learning_progress')
@@ -294,17 +190,7 @@ export async function setCurrentTopicIndex(topicIndex: number) {
     })
     .eq('user_id', userId);
 
-  if (error) {
-    if (isSchemaCacheError(error)) {
-      const current = await getCurrentTopic();
-      setFallbackProgress({
-        ...current.progress,
-        current_topic_index: topicIndex,
-      });
-      return;
-    }
-    throw error;
-  }
+  if (error) throw error;
 }
 
 export async function navigateToNextTopic() {
@@ -332,7 +218,7 @@ export async function navigateToPreviousTopic() {
 }
 
 export async function getCommunityMessages(limit = 50) {
-  if (!isSupabaseConfigured || !supabase) return getFallbackCommunityMessages().slice(-limit);
+  if (!isSupabaseConfigured || !supabase) return [];
 
   const { data, error } = await supabase
     .from('community_messages')
@@ -340,34 +226,15 @@ export async function getCommunityMessages(limit = 50) {
     .order('created_at', { ascending: true })
     .limit(limit);
 
-  if (error) {
-    if (isSchemaCacheError(error)) {
-      return getFallbackCommunityMessages().slice(-limit);
-    }
-    return [];
-  }
-
-  if (!data) return getFallbackCommunityMessages().slice(-limit);
+  if (error || !data) return [];
   return data;
 }
 
 export async function sendCommunityMessage(content: string) {
-  if (!isSupabaseConfigured || !supabase) {
-    const items = getFallbackCommunityMessages();
-    items.push({
-      id: `local-${Date.now()}`,
-      user_id: 'local-user',
-      content,
-      created_at: new Date().toISOString(),
-    });
-    setFallbackCommunityMessages(items);
-    return;
-  }
+  if (!isSupabaseConfigured || !supabase) throw new Error('Supabase is not configured.');
 
   const userId = await getUserId();
-  if (!userId) {
-    throw new Error('User session not found. Please sign in again.');
-  }
+  if (!userId) throw new Error('User session not found. Please sign in again.');
 
   const { error } = await supabase
     .from('community_messages')
@@ -376,18 +243,5 @@ export async function sendCommunityMessage(content: string) {
       content,
     });
 
-  if (error) {
-    if (isSchemaCacheError(error)) {
-      const items = getFallbackCommunityMessages();
-      items.push({
-        id: `local-${Date.now()}`,
-        user_id: userId,
-        content,
-        created_at: new Date().toISOString(),
-      });
-      setFallbackCommunityMessages(items);
-      return;
-    }
-    throw error;
-  }
+  if (error) throw error;
 }
