@@ -4,11 +4,11 @@ const ENGINE_BASE_URL = import.meta.env.VITE_ENGINE_URL || 'http://localhost:800
 export const AUTH_API_BASE = BACKEND_BASE_URL;
 export const ENGINE_API_BASE = ENGINE_BASE_URL;
 
-export async function generateRoadmapFromTopic(topic: string) {
+export async function generateRoadmapFromTopic(topic: string, language?: string) {
   const res = await fetch(`${ENGINE_BASE_URL}/api/generate-roadmap`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic }),
+    body: JSON.stringify({ topic, language }),
   });
 
   const data = await res.json();
@@ -19,11 +19,11 @@ export async function generateRoadmapFromTopic(topic: string) {
   return data;
 }
 
-export async function generateRoadmapFromUrl(url: string) {
+export async function generateRoadmapFromUrl(url: string, language?: string) {
   const res = await fetch(`${ENGINE_BASE_URL}/api/extract-course`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url }),
+    body: JSON.stringify({ url, language }),
   });
 
   const data = await res.json();

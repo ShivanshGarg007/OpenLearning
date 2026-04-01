@@ -22,6 +22,8 @@ def _fallback_fetch_video(query: str):
         if not matches:
             return None
 
+        # Fallback doesn't yield duration easily, but we try to grab the first one
+        # as a last resort since we've already prepended -shorts.
         video_id = matches[0]
         return {
             "video_id": video_id,
@@ -33,51 +35,76 @@ def _fallback_fetch_video(query: str):
         print(f"❌ Fallback YouTube parse failed for '{query}': {e}")
         return None
 
+def _parse_duration(duration_str: str) -> int:
+    """Parses HH:MM:SS or MM:SS to seconds."""
+    if not duration_str:
+        return 0
+    parts = duration_str.split(':')
+    parts.reverse()
+    seconds = 0
+    for i, part in enumerate(parts):
+        try:
+            seconds += int(part) * (60 ** i)
+        except ValueError:
+            pass
+    return seconds
+
 def _sync_fetch_video(query: str):
     """Synchronously fetches a video without needing an API key."""
+    try:
+        videosSearch = VideosSearch(query, limit=10)
+        result = videosSearch.result()
+
+        if result and result.get('result'):
+            for item in result['result']:
+                duration_str = item.get('duration')
+                duration_sec = _parse_duration(duration_str)
+                # Ignore videos shorter than 3 minutes (180) to explicitly kill Shorts
+                if duration_sec > 180:
+                    return {
+                        "video_id": item['id'],
+                        "title": item['title'],
+                        "url": item['link'],
+                        "thumbnail": item['thumbnails'][0]['url'] if item.get('thumbnails') else None
+                    }
+    except Exception as e:
+        print(f"❌ Python Error fetching query '{query}': {e}")
+
+    # Fallback if the library fails completely
     fallback = _fallback_fetch_video(query)
     if fallback:
         return fallback
 
-    try:
-        videosSearch = VideosSearch(query, limit=1)
-        result = videosSearch.result()
-
-        if result and result.get('result'):
-            item = result['result'][0]
-            return {
-                "video_id": item['id'],
-                "title": item['title'],
-                "url": item['link'],
-                "thumbnail": item['thumbnails'][0]['url'] if item.get('thumbnails') else None
-            }
-    except Exception as e:
-        print(f"❌ Python Error fetching query '{query}': {e}")
-
     return None
 
-async def fetch_single_video(query: str):
+async def fetch_single_video(query: str, language: str = None):
     """Pushes the synchronous search into a background thread to keep FastAPI fast."""
+    if language:
+        # Appending language instruction to the search query
+        query = f"{query} in {language} language"
+    
+    # Append -shorts to strictly avoid YouTube Shorts in the search results
+    query = f"{query} -shorts long form tutorial"
     return await asyncio.to_thread(_sync_fetch_video, query)
 
-async def _attach_video_to_topic(topic: dict):
+async def _attach_video_to_topic(topic: dict, language: str = None):
     """Helper function to fetch the video and attach it directly to the topic dictionary."""
     query = topic.get("youtube_search_query")
     if query:
-        video_data = await fetch_single_video(query)
+        video_data = await fetch_single_video(query, language)
         topic["video"] = video_data 
 
-async def enrich_roadmap_with_videos(roadmap_data: dict) -> dict:
+async def enrich_roadmap_with_videos(roadmap_data: dict, language: str = None) -> dict:
     """
     Takes the extracted Gemini JSON, extracts all queries, 
     and fetches the YouTube videos concurrently using the unofficial scraper.
     """
-    print("\n🎬 Fetching YouTube videos for all topics (No API Key needed!)...")
+    print(f"\n🎬 Fetching YouTube videos for all topics (No API Key needed!). Language constraint: {language or 'None'}")
     tasks = []
     
     for module in roadmap_data.get("modules", []):
         for topic in module.get("topics", []):
-            tasks.append(_attach_video_to_topic(topic))
+            tasks.append(_attach_video_to_topic(topic, language))
             
     await asyncio.gather(*tasks)
     

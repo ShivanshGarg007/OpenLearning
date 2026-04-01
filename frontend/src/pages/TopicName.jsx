@@ -4,6 +4,14 @@ import { useNavigate } from 'react-router-dom';
 export default function TopicName() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [languages, setLanguages] = useState({ english: true, hindi: false });
+
+  const getLanguageString = () => {
+    if (languages.hindi && languages.english) return 'Hindi and English';
+    if (languages.hindi) return 'Hindi';
+    if (languages.english) return 'English';
+    return '';
+  };
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -11,6 +19,7 @@ export default function TopicName() {
       localStorage.setItem('generation_request', JSON.stringify({
         type: 'topic',
         value: searchQuery.trim(),
+        language: getLanguageString()
       }));
       navigate('/generating-progress');
     }
@@ -21,6 +30,7 @@ export default function TopicName() {
     localStorage.setItem('generation_request', JSON.stringify({
       type: 'topic',
       value: topic,
+      language: getLanguageString()
     }));
     navigate('/generating-progress');
   };
@@ -56,6 +66,27 @@ export default function TopicName() {
                 Search
               </button>
             </div>
+          </div>
+          <div className="mt-4 flex gap-4 px-4 items-center justify-center">
+            <span className="text-sm text-gray-500">Video Language:</span>
+            <label className="flex items-center gap-2 text-sm text-[#1A1A1A] cursor-pointer">
+              <input
+                type="checkbox"
+                className="rounded border-[#537D96]/30 text-[#537D96] focus:ring-[#537D96]"
+                checked={languages.english}
+                onChange={() => setLanguages(prev => ({ ...prev, english: !prev.english }))}
+              />
+              English
+            </label>
+            <label className="flex items-center gap-2 text-sm text-[#1A1A1A] cursor-pointer">
+              <input
+                type="checkbox"
+                className="rounded border-[#537D96]/30 text-[#537D96] focus:ring-[#537D96]"
+                checked={languages.hindi}
+                onChange={() => setLanguages(prev => ({ ...prev, hindi: !prev.hindi }))}
+              />
+              Hindi
+            </label>
           </div>
         </form>
 
