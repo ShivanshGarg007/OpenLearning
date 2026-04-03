@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getCurrentTopic, markCurrentTopicComplete, navigateToNextTopic, navigateToPreviousTopic } from '@/lib/learningStorage';
+import ChatBot from '@/components/ChatBot';
+import QuizGenerator from '@/components/QuizGenerator';
 
 function toEmbedUrl(url) {
   if (!url) return '';
@@ -14,6 +16,7 @@ export default function VideoPlayer() {
   const [current, setCurrent] = useState({ topic: null, currentIndex: 0, totalTopics: 0 });
   const [isMarking, setIsMarking] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
+  const [activeTab, setActiveTab] = useState('content'); // 'content', 'chat', 'quiz'
 
   useEffect(() => {
     let mounted = true;
@@ -140,14 +143,63 @@ export default function VideoPlayer() {
           </div>
 
           {topic?.transcription && topic.transcription.trim().length > 0 ? (
-            <div className="bg-white p-6 rounded-2xl border border-gray-200">
-              <h2 className="text-lg font-bold text-[#1a1a1a] mb-4" style={{ fontFamily: "'Lexend', sans-serif" }}>
-                Transcription
-              </h2>
-              <div className="max-h-64 overflow-y-auto p-4 bg-[#F9F8F6] rounded-lg border border-[#E5E1D6]">
-                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                  {topic.transcription}
-                </p>
+            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+              {/* Tab Navigation */}
+              <div className="flex border-b border-gray-200">
+                <button
+                  onClick={() => setActiveTab('content')}
+                  className={`flex-1 px-6 py-3 text-sm font-medium transition-colors ${
+                    activeTab === 'content'
+                      ? 'text-[#44A194] border-b-2 border-[#44A194] bg-white'
+                      : 'text-gray-600 hover:text-gray-900 bg-gray-50'
+                  }`}
+                >
+                  📝 Transcription
+                </button>
+                <button
+                  onClick={() => setActiveTab('chat')}
+                  className={`flex-1 px-6 py-3 text-sm font-medium transition-colors ${
+                    activeTab === 'chat'
+                      ? 'text-[#44A194] border-b-2 border-[#44A194] bg-white'
+                      : 'text-gray-600 hover:text-gray-900 bg-gray-50'
+                  }`}
+                >
+                  💬 Smart Chat
+                </button>
+                <button
+                  onClick={() => setActiveTab('quiz')}
+                  className={`flex-1 px-6 py-3 text-sm font-medium transition-colors ${
+                    activeTab === 'quiz'
+                      ? 'text-[#44A194] border-b-2 border-[#44A194] bg-white'
+                      : 'text-gray-600 hover:text-gray-900 bg-gray-50'
+                  }`}
+                >
+                  ❓ Quiz
+                </button>
+              </div>
+
+              {/* Tab Content */}
+              <div className="p-6">
+                {activeTab === 'content' && (
+                  <div>
+                    <h2 className="text-lg font-bold text-[#1a1a1a] mb-4" style={{ fontFamily: "'Lexend', sans-serif" }}>
+                      Transcription
+                    </h2>
+                    <div className="max-h-96 overflow-y-auto p-4 bg-[#F9F8F6] rounded-lg border border-[#E5E1D6]">
+                      <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+                        {topic.transcription}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'chat' && (
+                  <ChatBot transcription={topic.transcription} topicTitle={topic.title} />
+                )}
+
+                {activeTab === 'quiz' && (
+                  <QuizGenerator transcription={topic.transcription} topicTitle={topic.title} />
+                )}
               </div>
             </div>
           ) : (
