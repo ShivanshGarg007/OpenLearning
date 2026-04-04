@@ -116,13 +116,14 @@ export default function Schedule() {
     const dates = `${formatDate(startDate)}/${formatDate(endDate)}`;
     
     const lastDayEvent = new Date(generatedSchedule[generatedSchedule.length - 1].date);
-    lastDayEvent.setHours(endDate.getHours(), endDate.getMinutes(), 0);
+    lastDayEvent.setHours(23, 59, 59);
 
     const dayMap = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
     const includedDays = [0, 1, 2, 3, 4, 5, 6].filter(d => !excludedDays.includes(d));
     const byDayStr = includedDays.map(d => dayMap[d]).join(',');
 
-    const recurRule = `RRULE:FREQ=DAILY;UNTIL=${formatDate(lastDayEvent)};BYDAY=${byDayStr}`;
+    // FREQ=WEEKLY is required by standard iCalendar properties when combining with BYDAY 
+    const recurRule = `RRULE:FREQ=WEEKLY;UNTIL=${formatDate(lastDayEvent)};BYDAY=${byDayStr}`;
     
     const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&details=${details}&dates=${dates}&recur=${recurRule}`;
     window.open(url, '_blank');
