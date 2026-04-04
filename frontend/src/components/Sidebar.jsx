@@ -1,4 +1,5 @@
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
 
 function getUserProfile() {
   try {
@@ -65,6 +66,25 @@ export default function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const user = getUserProfile();
+  
+  const [showNotifications, setShowNotifications] = useState(false);
+  const notifRef = useRef(null);
+
+  const notifications = [
+    { id: 1, title: 'Reminder: New lesson unlocked!', time: '2 hours ago', read: false },
+    { id: 2, title: 'Your schedule for Full Stack Web is set.', time: '5 hours ago', read: true },
+  ];
+
+  // Close when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (notifRef.current && !notifRef.current.contains(event.target)) {
+        setShowNotifications(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const isActive = (path) => location.pathname === path;
 
@@ -116,7 +136,37 @@ export default function Sidebar() {
             <p className="text-sm font-semibold text-[#1a1a1a] truncate tracking-wide">{user.name}</p>
             <p className="text-xs text-neutral-500 truncate">{user.email}</p>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 relative" ref={notifRef}>
+            <button 
+              onClick={() => setShowNotifications(!showNotifications)}
+              className={`p-1 rounded-md transition-colors relative ${showNotifications ? 'text-[#537D96] bg-white' : 'text-neutral-400 hover:text-[#537D96]'}`}
+              title="Notifications"
+            >
+              <span className="material-symbols-outlined text-[20px] relative">
+                notifications
+                {notifications.some(n => !n.read) && (
+                  <span className="absolute top-0 right-0.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+                )}
+              </span>
+            </button>
+            
+            {showNotifications && (
+              <div className="absolute bottom-full right-0 mb-2 w-64 bg-white border border-[#E5E1D6] rounded-xl shadow-lg overflow-hidden z-50 animate-in fade-in zoom-in duration-200">
+                <div className="px-4 py-3 border-b border-[#E5E1D6] bg-neutral-50 flex justify-between items-center">
+                  <h3 className="font-semibold text-sm text-[#1a1a1a]">Notifications</h3>
+                  <span className="text-xs text-[#537D96] font-medium cursor-pointer hover:underline">Mark all read</span>
+                </div>
+                <div className="max-h-64 overflow-y-auto">
+                  {notifications.map(notif => (
+                    <div key={notif.id} className={`px-4 py-3 border-b border-[#E5E1D6]/50 last:border-0 hover:bg-neutral-50 cursor-pointer ${!notif.read ? 'bg-[#537D96]/5' : ''}`}>
+                      <p className={`text-sm ${!notif.read ? 'text-[#1a1a1a] font-medium' : 'text-neutral-600'}`}>{notif.title}</p>
+                      <p className="text-xs text-neutral-400 mt-1">{notif.time}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <button 
               onClick={async () => {
                 // try to sign out from supabase if configured

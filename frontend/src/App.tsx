@@ -15,6 +15,7 @@ import CommunityChat from '@/pages/CommunityChat'
 import Mcq from '@/pages/Mcq'
 import Roadmap from '@/pages/Roadmap'
 import VideoPlayer from '@/pages/VideoPlayer'
+import Schedule from '@/pages/Schedule'
 
 function OAuthHashHandler() {
   const location = useLocation()
@@ -103,6 +104,7 @@ function App() {
           <Route path="/mcq" element={<Mcq />} />
           <Route path="/roadmap" element={<Roadmap />} />
           <Route path="/video-player" element={<VideoPlayer />} />
+          <Route path="/schedule" element={<Schedule />} />
         </Route>
       </Routes>
     </Router>
