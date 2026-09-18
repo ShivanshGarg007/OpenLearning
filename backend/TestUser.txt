@@ -1,3 +1,0 @@
-Test User Account : 
-Email = anu-testing@gmail.com
-Password = anu-testing@gmail.com

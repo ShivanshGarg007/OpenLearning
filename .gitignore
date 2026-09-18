@@ -5,3 +5,7 @@
 .env
 /backend/.env
 /frontend/.env
+memory-bank
+/generated/prisma
+AGENTS.md
+/generated/prisma
