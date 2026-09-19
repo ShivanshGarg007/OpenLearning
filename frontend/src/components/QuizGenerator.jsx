@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { RefreshCw, CheckCircle, XCircle, AlertCircle, Loader } from 'lucide-react';
 
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+
 export default function QuizGenerator({ transcription, topicTitle }) {
   const [questions, setQuestions] = useState([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -26,7 +28,7 @@ export default function QuizGenerator({ transcription, topicTitle }) {
     setQuizCompleted(false);
 
     try {
-      const response = await fetch('http://localhost:3000/api/quiz/generate', {
+      const response = await fetch(`${BACKEND_URL}/api/quiz/generate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

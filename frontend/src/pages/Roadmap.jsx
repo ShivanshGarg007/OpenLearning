@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getRoadmap, getProgress, flattenTopics, setCurrentTopicIndex } from '@/lib/learningStorage';
+import { Skeleton } from '@/components/ui/Skeleton';
 
+// ... (buildTopicResources and fetchBestFreeBook remain unchanged) ...
 function buildTopicResources(topicTitle, moduleTitle, courseTitle) {
   const rawQuery = [topicTitle, moduleTitle, courseTitle].filter(Boolean).join(' ').trim();
   const topicOnly = String(topicTitle || '').trim();
@@ -107,17 +109,23 @@ export default function Roadmap() {
   const [completedTopics, setCompletedTopics] = useState(0);
   const [bookSuggestions, setBookSuggestions] = useState({});
   const [bookLoading, setBookLoading] = useState({});
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let mounted = true;
 
     const loadData = async () => {
-      const roadmapData = await getRoadmap();
-      const progress = await getProgress();
+      setLoading(true);
+      try {
+        const roadmapData = await getRoadmap();
+        const progress = await getProgress();
 
-      if (!mounted) return;
-      setRoadmap(roadmapData);
-      setCompletedTopics(progress.completed_topics || 0);
+        if (!mounted) return;
+        setRoadmap(roadmapData);
+        setCompletedTopics(progress.completed_topics || 0);
+      } finally {
+        if (mounted) setLoading(false);
+      }
     };
 
     loadData();
@@ -170,6 +178,23 @@ export default function Roadmap() {
       console.error('Failed to navigate to video:', error);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="w-full p-6 lg:p-10 space-y-6">
+        <Skeleton className="h-10 w-64" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-2xl" />)}
+        </div>
+        {[1, 2].map(i => (
+          <div key={i} className="bg-white p-6 rounded-2xl border space-y-3">
+            <Skeleton className="h-6 w-48 mb-4" />
+            {[1, 2, 3].map(j => <Skeleton key={j} className="h-24 w-full rounded-xl" />)}
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="w-full min-h-full text-[#1a1a1a] selection:bg-[#537D96]/20">

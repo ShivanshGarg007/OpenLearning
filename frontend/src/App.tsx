@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom'
 import { ReactNode, useEffect } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import { SplineSceneBasic } from '@/components/SplineSceneBasic'
@@ -61,7 +61,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   const isAuthenticated = Boolean(localStorage.getItem('token'))
 
   if (!isAuthenticated) {
-    return <Navigate to="/signin" replace />
+    return <Navigate to="/signin" replace state={{ from: location }} />
   }
 
   return <>{children}</>
@@ -72,7 +72,7 @@ function App() {
     <Router>
       <OAuthHashHandler />
       <Routes>
-        {/* Public pages — NO sidebar */}
+        {/* Public pages — no auth required */}
         <Route
           path="/"
           element={
@@ -85,13 +85,15 @@ function App() {
         <Route path="/signup" element={<SignUp />} />
         <Route path="/signin" element={<SignIn />} />
 
-        {/* Onboarding flow — NO sidebar */}
-        <Route path="/learning-speed" element={<LearningSpeed />} />
-        <Route path="/choose-path" element={<ChoosePath />} />
-        <Route path="/topic-name" element={<TopicName />} />
-        <Route path="/generating-progress" element={<GeneratingProgress />} />
+        {/* Onboarding flow — protected, no sidebar */}
+        <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
+          <Route path="/learning-speed" element={<LearningSpeed />} />
+          <Route path="/choose-path" element={<ChoosePath />} />
+          <Route path="/topic-name" element={<TopicName />} />
+          <Route path="/generating-progress" element={<GeneratingProgress />} />
+        </Route>
 
-        {/* App pages — WITH persistent sidebar via MainLayout */}
+        {/* App pages — protected, with persistent sidebar via MainLayout */}
         <Route
           element={
             <ProtectedRoute>

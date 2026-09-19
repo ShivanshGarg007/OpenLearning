@@ -1,0 +1,191 @@
+import { useState, useRef, useEffect } from 'react';
+import { Mic, MicOff, Volume2, X, Loader, Square } from 'lucide-react';
+import { getCurrentTopic } from '@/lib/learningStorage';
+
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+
+export default function VoiceTutor({ onClose }) {
+  const [status, setStatus] = useState('idle'); // idle | recording | processing | speaking | error
+  const [transcript, setTranscript] = useState('');
+  const [aiResponse, setAiResponse] = useState('');
+  const [topicInfo, setTopicInfo] = useState(null);
+
+  const mediaRecorderRef = useRef(null);
+  const chunksRef = useRef([]);
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    getCurrentTopic().then(({ topic, roadmap }) => setTopicInfo({ topic, roadmap }));
+  }, []);
+
+  const buildContext = (info) => {
+    if (!info?.topic) return 'You are a helpful AI tutor. Answer concisely in 2-3 sentences.';
+    const t = info.topic;
+    return `You are a personal AI tutor for "${info.roadmap?.course_title || 'this course'}".
+Current topic: "${t.title}". Description: ${t.description || ''}
+${t.transcription ? `Context: ${t.transcription.slice(0, 1500)}` : ''}
+Answer concisely in 2-3 sentences.`;
+  };
+
+  const startRecording = async () => {
+    setStatus('recording');
+    setTranscript('');
+    setAiResponse('');
+    chunksRef.current = [];
+
+    // Stop any currently playing audio
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      mr.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
+      mr.start(100);
+      mediaRecorderRef.current = mr;
+    } catch (err) {
+      console.error(err);
+      setStatus('error');
+    }
+  };
+
+  const stopRecording = async () => {
+    const mr = mediaRecorderRef.current;
+    if (!mr) return;
+
+    setStatus('processing');
+
+    await new Promise((resolve) => {
+      mr.onstop = resolve;
+      mr.stop();
+      mr.stream.getTracks().forEach(t => t.stop());
+    });
+
+    const audioBlob = new Blob(chunksRef.current, { type: 'audio/webm' });
+    mediaRecorderRef.current = null;
+
+    try {
+      const form = new FormData();
+      form.append('audio', audioBlob, 'recording.webm');
+      form.append('context', buildContext(topicInfo));
+
+      const res = await fetch(`${BACKEND_URL}/api/voice-chat`, {
+        method: 'POST',
+        body: form,
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `HTTP ${res.status}`);
+      }
+
+      // Read transcript headers
+      const userSaid = decodeURIComponent(res.headers.get('X-Transcript') || '');
+      const aiSaid = decodeURIComponent(res.headers.get('X-AI-Response') || '');
+      setTranscript(userSaid);
+      setAiResponse(aiSaid);
+
+      // Play back the MP3 audio stream
+      const audioBlob2 = await res.blob();
+      const url = URL.createObjectURL(audioBlob2);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      setStatus('speaking');
+      audio.onended = () => {
+        setStatus('idle');
+        URL.revokeObjectURL(url);
+      };
+      audio.onerror = () => setStatus('idle');
+      audio.play();
+
+    } catch (err) {
+      console.error('[VoiceTutor]', err);
+      setStatus('error');
+    }
+  };
+
+  const av = {
+    idle: { ring: 'border-gray-300', icon: <Mic size={32} className="text-gray-400" />, pulse: false },
+    recording: { ring: 'border-red-500', icon: <Mic size={32} className="text-red-500" />, pulse: true },
+    processing: { ring: 'border-[#44A194]', icon: <Loader size={32} className="text-[#44A194] animate-spin" />, pulse: false },
+    speaking: { ring: 'border-blue-500', icon: <Volume2 size={32} className="text-blue-500" />, pulse: true },
+    error: { ring: 'border-red-400', icon: <MicOff size={32} className="text-red-500" />, pulse: false },
+  }[status];
+
+  const statusLabel = {
+    idle: 'Ready',
+    recording: 'Recording...',
+    processing: 'Processing...',
+    speaking: 'Speaking...',
+    error: 'Error — try again',
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl relative p-6">
+        <div className="flex justify-between items-start mb-6">
+          <div>
+            <h2 className="font-bold text-lg text-[#1a1a1a]">🎙 Voice Tutor</h2>
+            <p className="text-xs text-gray-500 truncate max-w-[220px]">
+              {topicInfo?.topic?.title || topicInfo?.roadmap?.course_title || 'General Tutor'}
+            </p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-gray-100">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="flex flex-col items-center gap-5 mb-6">
+          <div className="relative flex items-center justify-center w-24 h-24">
+            {av.pulse && <div className={`absolute w-36 h-36 rounded-full border-2 ${av.ring} opacity-20 animate-ping`} />}
+            {av.pulse && <div className={`absolute w-28 h-28 rounded-full border ${av.ring} opacity-40 animate-pulse`} />}
+            <div className={`w-24 h-24 rounded-full border-4 ${av.ring} bg-gray-50 flex items-center justify-center transition-all z-10`}>
+              {av.icon}
+            </div>
+          </div>
+          <p className="text-sm font-semibold text-[#1a1a1a]">{statusLabel[status]}</p>
+        </div>
+
+        {(transcript || aiResponse) && (
+          <div className="mb-4 space-y-2">
+            {transcript && (
+              <div className="bg-gray-50 rounded-xl p-3 border border-gray-100">
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">You said</p>
+                <p className="text-xs text-gray-700">{transcript}</p>
+              </div>
+            )}
+            {aiResponse && (
+              <div className="bg-[#44A194]/5 rounded-xl p-3 border border-[#44A194]/20">
+                <p className="text-[10px] font-semibold text-[#44A194] uppercase tracking-wide mb-1">Tutor</p>
+                <p className="text-xs text-gray-700">{aiResponse}</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {status === 'recording' ? (
+          <button
+            onClick={stopRecording}
+            className="w-full bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2 shadow-sm"
+          >
+            <Square size={18} fill="currentColor" /> Stop Recording
+          </button>
+        ) : (
+          <button
+            onClick={startRecording}
+            disabled={status === 'processing' || status === 'speaking'}
+            className="w-full bg-[#44A194] hover:bg-[#3b8c80] text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Mic size={18} /> {status === 'error' ? 'Try Again' : 'Start Recording'}
+          </button>
+        )}
+
+        <p className="text-center text-xs text-gray-400 mt-3">
+          Powered by ElevenLabs + Gemini
+        </p>
+      </div>
+    </div>
+  );
+}

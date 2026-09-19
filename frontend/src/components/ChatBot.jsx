@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, MessageCircle, AlertCircle, Bot, User } from 'lucide-react';
+import { Send, AlertCircle, Bot, User } from 'lucide-react';
+
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
 export default function ChatBot({ transcription, topicTitle }) {
   const [messages, setMessages] = useState([
@@ -43,7 +45,7 @@ export default function ChatBot({ transcription, topicTitle }) {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3000/api/chat', {
+      const response = await fetch(`${BACKEND_URL}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

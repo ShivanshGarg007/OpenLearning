@@ -84,10 +84,32 @@ export default function GeneratingProgress() {
           <h2 className="text-base font-medium tracking-tight text-[#1A1A1A]/90">Open Learning OS</h2>
         </div>
         <div className="flex items-center gap-6">
-          <div
-            className="bg-center bg-no-repeat bg-cover rounded-full size-9 ring-1 ring-black/10 cursor-pointer hover:ring-[#537D96] transition-all opacity-90 hover:opacity-100"
-            style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuAwFHmDgSohQNPPBbsTgyLHxZn-hMsGrOQZ69B-s8HrV7m_l6Y68mDvABpbarbhrcx10-7Aw43qhpLLNOtd-RvPocT7ITH8Y4Ryp-rIqdmpTdBLjZdlyuH4rDmuZo7015AW8Q6U3SypPQ95YwCAhHq8iR7noSiGI12ZR9njBIom8sqU4GR3O4n1jSaEdEn4YkKues0FEJ0FA-4HGUM1CXKV38QMviV7IUjyUXiCO-q0ZPhKCYe-iaLk5MwGcD2aYDoH_lm_u7JTRlGS")' }}
-          ></div>
+          {(() => {
+            let avatarUrl = '';
+            let initials = 'OL';
+            try {
+              const raw = localStorage.getItem('user');
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                avatarUrl = parsed?.user_metadata?.avatar_url || '';
+                const name = parsed?.user_metadata?.full_name || parsed?.email || '';
+                const parts = name.split(/[\s@]/);
+                initials = parts.length > 1
+                  ? (parts[0][0] + parts[1][0]).toUpperCase()
+                  : name.slice(0, 2).toUpperCase();
+              }
+            } catch { /* ignore */ }
+            return avatarUrl ? (
+              <div
+                className="bg-center bg-no-repeat bg-cover rounded-full size-9 ring-1 ring-black/10 cursor-pointer hover:ring-[#537D96] transition-all opacity-90 hover:opacity-100"
+                style={{ backgroundImage: `url(${avatarUrl})` }}
+              />
+            ) : (
+              <div className="rounded-full size-9 ring-1 ring-black/10 bg-[#537D96] text-white flex items-center justify-center text-xs font-bold">
+                {initials}
+              </div>
+            );
+          })()}
         </div>
       </header>
 

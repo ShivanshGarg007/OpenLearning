@@ -165,13 +165,13 @@ export async function markCurrentTopicComplete() {
   
   const { error } = await supabase
     .from('learning_progress')
-    .update({
+    .upsert({
+      user_id: userId,
       current_topic_index: nextIndex,
       completed_topics: Math.min(totalTopics, completed + 1),
       learning_minutes: learningMinutes + 20,
       updated_at: new Date().toISOString(),
-    })
-    .eq('user_id', userId);
+    }, { onConflict: 'user_id' });
 
   if (error) throw error;
 }
@@ -184,11 +184,11 @@ export async function setCurrentTopicIndex(topicIndex: number) {
 
   const { error } = await supabase
     .from('learning_progress')
-    .update({
+    .upsert({
+      user_id: userId,
       current_topic_index: topicIndex,
       updated_at: new Date().toISOString(),
-    })
-    .eq('user_id', userId);
+    }, { onConflict: 'user_id' });
 
   if (error) throw error;
 }

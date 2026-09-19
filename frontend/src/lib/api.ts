@@ -1,4 +1,4 @@
-const BACKEND_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
+const BACKEND_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 const ENGINE_BASE_URL = import.meta.env.VITE_ENGINE_URL || 'http://localhost:8000';
 
 export const AUTH_API_BASE = BACKEND_BASE_URL;

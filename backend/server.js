@@ -1,12 +1,18 @@
 require('dotenv').config();
+const http = require('http');
 const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
 const cors = require('cors');
 const bodyParser = require('body-parser');
 const axios = require('axios');
+const WebSocket = require('ws');
+const multer = require('multer');
+const FormData = require('form-data');
+
+const upload = multer({ storage: multer.memoryStorage() });
 
 const app = express();
-const port = process.env.PORT || 5000;
+const port = process.env.PORT || 3000;
 
 // Middleware
 app.use(cors());
@@ -49,10 +55,8 @@ app.post('/auth/login', async (req, res) => {
 });
 
 // 3. Social Login Provider URL Generator
-// Since Social Auth redirects the browser, the backend generates the URL, 
-// passes it to the frontend, and the frontend redirects the user.
 app.get('/auth/oauth/:provider', async (req, res) => {
-    const { provider } = req.params; // e.g., 'google', 'github', 'azure' (outlook)
+    const { provider } = req.params;
     const requestedNext = req.query.next;
     const frontendBaseUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
     const nextPath = typeof requestedNext === 'string' && requestedNext.startsWith('/') ? requestedNext : '/dashboard';
@@ -68,7 +72,7 @@ app.get('/auth/oauth/:provider', async (req, res) => {
     res.status(200).json({ url: data.url });
 });
 
-// 4. Chatbot - Answer questions strictly based on video transcription
+// 4. Chatbot — Answer questions based on video transcription + topic context
 app.post('/api/chat', async (req, res) => {
     try {
         const { transcription, question } = req.body;
@@ -77,23 +81,23 @@ app.post('/api/chat', async (req, res) => {
             return res.status(400).json({ error: 'Transcription and question are required' });
         }
 
-        const fullPrompt = `You are a strict educational assistant. Your role is to answer questions ONLY based on the provided video transcription. 
+        const fullPrompt = `You are a knowledgeable and encouraging personal AI tutor. Your role is to answer questions based on the provided context.
 
 IMPORTANT RULES:
-1. Only answer questions that are directly related to the transcription content.
-2. If a question is outside the scope of the transcription, politely refuse and say: "This question is outside the scope of the current topic. Please ask something related to the video content."
-3. Provide clear, concise, and academic explanations.
-4. If the transcription doesn't contain information to answer the question, say: "This information is not covered in the video transcription."
-5. Always be helpful and educational in tone.
+1. Primarily answer based on the provided context (video transcription or topic description).
+2. If the question goes slightly beyond the context but is related to the topic, you can answer from general knowledge while mentioning it.
+3. If the question is completely unrelated to learning or the topic, politely redirect: "Let's focus on your learning. Ask me something related to the current topic!"
+4. Provide clear, detailed, and educational explanations — not just one-liners.
+5. Use examples where helpful. Be encouraging and supportive.
 
-Video Transcription:
+Context (Video Transcription / Topic Description):
 ${transcription}
 
 ---
 
-User Question: ${question}
+Student Question: ${question}
 
-Please answer the above question based ONLY on the video transcription provided above.`;
+Please provide a helpful, detailed answer:`;
 
         const result = await model.generateContent(fullPrompt);
         const answer = result.response.text();
@@ -105,7 +109,7 @@ Please answer the above question based ONLY on the video transcription provided 
     }
 });
 
-// 5. Quiz Generator - Generate 5 academic questions based on transcription
+// 5. Quiz Generator — Generate 5 academic questions based on transcription
 app.post('/api/quiz/generate', async (req, res) => {
     try {
         const { transcription, topicTitle } = req.body;
@@ -114,10 +118,10 @@ app.post('/api/quiz/generate', async (req, res) => {
             return res.status(400).json({ error: 'Transcription and topic title are required' });
         }
 
-        const fullPrompt = `You are an expert educational assessment designer. Create 5 high-quality, academic-level multiple choice questions based on the provided video transcription.
+        const fullPrompt = `You are an expert educational assessment designer. Create 5 high-quality, academic-level multiple choice questions based on the provided content.
 
 REQUIREMENTS:
-1. All 5 questions must be based ONLY on the video transcription content.
+1. All 5 questions must be based on the provided content (transcription or description).
 2. Questions should test understanding, not just memorization.
 3. Each question should have 4 options (A, B, C, D).
 4. Clearly mark the correct answer.
@@ -137,17 +141,17 @@ Return the response in this exact JSON format:
   ]
 }
 
-Video Transcription for Topic: ${topicTitle}
+Content for Topic: ${topicTitle}
 ${transcription}
 
 ---
 
-Now generate exactly 5 academic multiple choice questions based on the above transcription. Return ONLY valid JSON in the format specified above. Do not include any other text.`;
+Now generate exactly 5 academic multiple choice questions. Return ONLY valid JSON in the format specified above. Do not include any other text.`;
 
         const result = await model.generateContent(fullPrompt);
         const responseText = result.response.text();
         
-        // Extract JSON from response (in case there's extra text)
+        // Extract JSON from response
         const jsonMatch = responseText.match(/\{[\s\S]*\}/);
         if (!jsonMatch) {
             console.error('Failed to extract JSON. Response:', responseText);
@@ -162,7 +166,155 @@ Now generate exactly 5 academic multiple choice questions based on the above tra
     }
 });
 
-// Start Server
-app.listen(port, () => {
+// 6. Voice Chat — ElevenLabs STT + Gemini AI + ElevenLabs TTS pipeline
+app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
+    try {
+        const { context } = req.body;
+        if (!req.file) return res.status(400).json({ error: 'No audio file provided' });
+
+        const elKey = process.env.ELEVEN_LABS_API_KEY;
+
+        // Step 1: ElevenLabs STT — transcribe user audio
+        const sttForm = new FormData();
+        sttForm.append('file', req.file.buffer, {
+            filename: 'audio.webm',
+            contentType: req.file.mimetype || 'audio/webm',
+        });
+        sttForm.append('model_id', 'scribe_v1');
+
+        const sttRes = await axios.post('https://api.elevenlabs.io/v1/speech-to-text', sttForm, {
+            headers: { 'xi-api-key': elKey, ...sttForm.getHeaders() },
+        });
+        const userText = sttRes.data.text?.trim();
+        console.log('[Voice] Transcribed:', userText);
+
+        if (!userText) return res.status(400).json({ error: 'Could not transcribe audio' });
+
+        // Step 2: Gemini — generate AI response
+        const systemPrompt = context || 'You are a helpful AI tutor. Answer concisely in 2-3 sentences.';
+        const fullPrompt = `${systemPrompt}\n\nStudent says: "${userText}"\n\nRespond naturally and concisely (2-3 sentences):`;
+        const aiResult = await model.generateContent(fullPrompt);
+        const aiText = aiResult.response.text().trim();
+        console.log('[Voice] AI Response:', aiText);
+
+        // Step 3: ElevenLabs TTS — convert AI response to speech and stream back
+        const ttsRes = await axios.post(
+            `https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL/stream`,
+            {
+                text: aiText,
+                model_id: 'eleven_flash_v2_5',
+                voice_settings: { stability: 0.5, similarity_boost: 0.8 },
+            },
+            {
+                headers: { 'xi-api-key': elKey, 'Content-Type': 'application/json' },
+                responseType: 'stream',
+            }
+        );
+
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('X-Transcript', encodeURIComponent(userText));
+        res.setHeader('X-AI-Response', encodeURIComponent(aiText));
+        ttsRes.data.pipe(res);
+
+    } catch (error) {
+        console.error('[Voice] Error:', error.response?.data || error.message);
+        res.status(500).json({ error: 'Voice chat failed' });
+    }
+});
+
+// --- HTTP SERVER (supports WebSocket upgrade) ---
+const server = http.createServer(app);
+
+// --- GEMINI LIVE API WEBSOCKET PROXY ---
+const wss = new WebSocket.Server({ noServer: true });
+
+// Gemini Live API endpoint (key stays server-side — never sent to browser)
+const GEMINI_LIVE_WS_BASE = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=`;
+
+wss.on('connection', (clientWs, req) => {
+    // Extract topic context from query param
+    let topicContext = 'You are a helpful, encouraging personal AI tutor. Answer questions clearly and concisely.';
+    try {
+        const urlParams = new URLSearchParams(req.url.split('?')[1] || '');
+        const rawContext = urlParams.get('context');
+        if (rawContext) topicContext = decodeURIComponent(rawContext);
+    } catch (e) {
+        console.error('Failed to parse context param:', e.message);
+    }
+
+    const geminiWsUrl = `${GEMINI_LIVE_WS_BASE}${process.env.GEMINI_LIVE_API_KEY1}`;
+    const geminiWs = new WebSocket(geminiWsUrl);
+
+    geminiWs.on('open', () => {
+        // Send setup message with system instruction (topic context)
+        geminiWs.send(JSON.stringify({
+            setup: {
+                model: 'models/gemini-2.5-flash-native-audio-latest',
+                generation_config: { response_modalities: ['AUDIO'] },
+                system_instruction: {
+                    parts: [{ text: topicContext }]
+                },
+            }
+        }));
+    });
+
+    // Relay browser audio → Gemini
+    clientWs.on('message', (data) => {
+        try {
+            const parsed = JSON.parse(data.toString());
+            console.log(`[WS Proxy] Frontend -> Gemini:`, Object.keys(parsed));
+            if (parsed.clientContent?.turns) {
+                console.log(`[WS Proxy] Forwarding clientContent turn. Parts:`, parsed.clientContent.turns[0].parts.map(p => Object.keys(p)));
+            }
+        } catch (e) { /* ignore */ }
+
+        if (geminiWs.readyState === WebSocket.OPEN) {
+            geminiWs.send(data);
+        }
+    });
+
+    // Relay Gemini response → browser
+    geminiWs.on('message', (data) => {
+        try {
+            const parsed = JSON.parse(data.toString());
+            if (!parsed.serverContent?.modelTurn) {
+                console.log(`[WS Proxy] Gemini -> Frontend:`, Object.keys(parsed));
+            }
+        } catch (e) { /* ignore */ }
+
+        if (clientWs.readyState === WebSocket.OPEN) {
+            clientWs.send(data);
+        }
+    });
+
+    geminiWs.on('close', () => {
+        if (clientWs.readyState === WebSocket.OPEN) clientWs.close();
+    });
+    clientWs.on('close', () => {
+        if (geminiWs.readyState === WebSocket.OPEN) geminiWs.close();
+    });
+    geminiWs.on('error', (e) => {
+        console.error('Gemini WS error:', e.message);
+        if (clientWs.readyState === WebSocket.OPEN) clientWs.close();
+    });
+    clientWs.on('error', (e) => {
+        console.error('Client WS error:', e.message);
+        if (geminiWs.readyState === WebSocket.OPEN) geminiWs.close();
+    });
+});
+
+// Handle WebSocket upgrade requests
+server.on('upgrade', (req, socket, head) => {
+    if (req.url && req.url.startsWith('/live-proxy')) {
+        wss.handleUpgrade(req, socket, head, (ws) => {
+            wss.emit('connection', ws, req);
+        });
+    } else {
+        socket.destroy();
+    }
+});
+
+server.listen(port, () => {
     console.log(`Server running on port ${port}`);
+    console.log(`WebSocket proxy available at ws://localhost:${port}/live-proxy`);
 });

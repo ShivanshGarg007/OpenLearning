@@ -18,10 +18,10 @@ llm = ChatGoogleGenerativeAI(
 
 class Topic(BaseModel):
     title: str = Field(description="The title of the lesson topic")
-    description: str = Field(description="One to two lines about what the learner will study")
+    description: str = Field(description="A detailed 3-5 sentence explanation of what the learner will study, the key concepts, and why it matters")
     youtube_search_query: str = Field(description="High-quality YouTube search query for this topic, specifically aiming for long-form tutorials, not Shorts")
     bonus_content: bool = Field(description="True if this topic was added by AI to fill a learning gap")
-    transcription: str = Field(description="A detailed transcription or summary of what will be covered in the video for this topic")
+    transcription: str = Field(description="A detailed transcription or comprehensive summary of what will be covered in the video for this topic")
 
 
 class Module(BaseModel):
