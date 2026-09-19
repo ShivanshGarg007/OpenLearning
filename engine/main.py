@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -11,9 +12,16 @@ app = FastAPI(
     version="1.0.0"
 )
 
+FRONTEND_ORIGINS = [
+    o.strip() for o in os.environ.get(
+        "FRONTEND_ORIGINS",
+        "http://localhost:5173,http://localhost:3000"
+    ).split(",") if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=FRONTEND_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

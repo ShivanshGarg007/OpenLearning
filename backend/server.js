@@ -15,7 +15,18 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 // Middleware
-app.use(cors());
+app.use(cors({
+  origin: function(origin, callback) {
+    const allowed = [
+      process.env.FRONTEND_URL || 'http://localhost:5173',
+      /\.vercel\.app$/,
+    ];
+    if (!origin) return callback(null, true); // allow non-browser (curl/Postman)
+    const ok = allowed.some(p => typeof p === 'string' ? p === origin : p.test(origin));
+    callback(ok ? null : new Error('CORS not allowed'), ok);
+  },
+  credentials: true,
+}));
 app.use(bodyParser.json());
 
 // Initialize Supabase
