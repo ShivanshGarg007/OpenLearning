@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { getRoadmap } from '@/lib/learningStorage';
+import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
 
 export default function Schedule() {
-  const navigate = useNavigate();
   const [roadmap, setRoadmap] = useState(null);
   const [selectedCourse, setSelectedCourse] = useState('');
   const [unitsPerDay, setUnitsPerDay] = useState(2);
   const [timeSlot, setTimeSlot] = useState('09:00');
   const [excludedDays, setExcludedDays] = useState([0, 6]); // Default exclude Sun(0) and Sat(6)
   const [generatedSchedule, setGeneratedSchedule] = useState(null);
+  const [calendarStatus, setCalendarStatus] = useState('');
+  const [isSyncingCalendar, setIsSyncingCalendar] = useState(false);
 
   const weekDays = [
     { label: 'Sun', value: 0 },
@@ -48,11 +49,11 @@ export default function Schedule() {
     );
   };
 
-  const handleGenerateSchedule = () => {
-    if (!roadmap || !roadmap.modules) return;
+  const buildSchedule = (sourceRoadmap = roadmap) => {
+    if (!sourceRoadmap?.modules) return null;
 
     const allTopics = [];
-    roadmap.modules.forEach(mod => {
+    sourceRoadmap.modules.forEach(mod => {
       mod.topics?.forEach(topic => {
         allTopics.push({
           moduleTitle: mod.module_title,
@@ -62,9 +63,8 @@ export default function Schedule() {
     });
 
     const schedule = [];
-    let currentDate = new Date();
+    const currentDate = new Date();
     currentDate.setDate(currentDate.getDate() + 1);
-    
     let topicIndex = 0;
 
     while (topicIndex < allTopics.length) {
@@ -79,47 +79,160 @@ export default function Schedule() {
         topicIndex++;
       }
 
-      if (dayUnits.length > 0) {
-        schedule.push({
-          date: new Date(currentDate),
-          topics: dayUnits
-        });
-      }
-
+      schedule.push({ date: new Date(currentDate), topics: dayUnits });
       currentDate.setDate(currentDate.getDate() + 1);
     }
 
-    setGeneratedSchedule(schedule);
+    return schedule;
   };
 
-  const handleAddToCalendar = () => {
+  const handleGenerateSchedule = () => {
+    const schedule = buildSchedule();
+    if (!schedule) return null;
+    setGeneratedSchedule(schedule);
+    return schedule;
+  };
+
+  const createCalendarEvents = async (schedule, providerToken) => {
+    const [hours, minutes] = timeSlot.split(':').map(Number);
+    const events = schedule.flatMap((dayData, dayIndex) => dayData.topics.map((topic, topicIndex) => {
+      const start = new Date(dayData.date);
+      start.setHours(hours + topicIndex, minutes, 0, 0);
+      const end = new Date(start);
+      end.setHours(end.getHours() + 1);
+      return {
+        summary: topic.topicTitle,
+        description: `Course: ${selectedCourse}\nModule: ${topic.moduleTitle}\nStudy session ${dayIndex + 1} of ${schedule.length}.`,
+        start: { dateTime: start.toISOString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+        end: { dateTime: end.toISOString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      };
+    }));
+
+    for (const event of events) {
+      const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${providerToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(event),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error?.message || `Calendar event creation failed (${response.status})`);
+      }
+    }
+  };
+
+  const handleAutomaticCalendarImport = async () => {
+    const schedule = generatedSchedule || handleGenerateSchedule();
+    if (!schedule?.length) return;
+    setCalendarStatus('');
+    setIsSyncingCalendar(true);
+
+    try {
+      if (!isSupabaseConfigured || !supabase) throw new Error('Google Calendar connection is unavailable.');
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.provider_token) {
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: `${window.location.origin}/schedule?calendar_import=1`,
+            scopes: 'https://www.googleapis.com/auth/calendar.events',
+            queryParams: { access_type: 'offline', prompt: 'consent' },
+          },
+        });
+        if (error) throw error;
+        if (data?.url) window.location.href = data.url;
+        return;
+      }
+
+      await createCalendarEvents(schedule, session.provider_token);
+      setCalendarStatus(`Added ${schedule.reduce((total, day) => total + day.topics.length, 0)} topics to Google Calendar.`);
+    } catch (error) {
+      setCalendarStatus(error.message || 'Could not sync with Google Calendar.');
+    } finally {
+      setIsSyncingCalendar(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!roadmap || new URLSearchParams(window.location.search).get('calendar_import') !== '1') return;
+    const syncAfterAuthorization = async () => {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      const schedule = buildSchedule(roadmap);
+      setGeneratedSchedule(schedule);
+      if (!supabase) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.provider_token) {
+        setIsSyncingCalendar(true);
+        try {
+          await createCalendarEvents(schedule, session.provider_token);
+          setCalendarStatus('Your full learning plan was added to Google Calendar.');
+        } catch (error) {
+          setCalendarStatus(error.message || 'Could not sync with Google Calendar.');
+        } finally {
+          setIsSyncingCalendar(false);
+        }
+      }
+    };
+    syncAfterAuthorization();
+  // These helpers intentionally use the current schedule settings when OAuth returns.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roadmap]);
+
+  const handleDownloadFullPlan = () => {
     if (!generatedSchedule || generatedSchedule.length === 0) return;
-    
-    const [hours, minutes] = timeSlot.split(':');
 
-    const startDate = new Date(generatedSchedule[0].date);
-    startDate.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0);
+    const pad = (value) => String(value).padStart(2, '0');
+    const formatLocalDate = (date) => (
+      `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`
+      + `T${pad(date.getHours())}${pad(date.getMinutes())}00`
+    );
+    const escapeIcsText = (value) => String(value || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\r?\n/g, '\\n');
 
-    const endDate = new Date(startDate);
-    endDate.setHours(startDate.getHours() + unitsPerDay);
-    
-    const formatDate = (d) => d.toISOString().replace(/-|:|\.\d\d\d/g, '');
-    
-    const text = encodeURIComponent(`Learning: ${selectedCourse}`);
-    const details = encodeURIComponent(`Self-study plan for ${selectedCourse}. Pace: ${unitsPerDay} units/day.`);
-    const dates = `${formatDate(startDate)}/${formatDate(endDate)}`;
-    
-    const lastDayEvent = new Date(generatedSchedule[generatedSchedule.length - 1].date);
-    lastDayEvent.setHours(23, 59, 59);
+    const events = generatedSchedule.flatMap((dayData, dayIndex) => dayData.topics.map((topic, topicIndex) => {
+      const start = new Date(dayData.date);
+      const [hours, minutes] = timeSlot.split(':').map(Number);
+      start.setHours(hours + topicIndex, minutes, 0, 0);
+      const end = new Date(start);
+      end.setHours(end.getHours() + 1);
 
-    const dayMap = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-    const includedDays = [0, 1, 2, 3, 4, 5, 6].filter(d => !excludedDays.includes(d));
-    const byDayStr = includedDays.map(d => dayMap[d]).join(',');
+      return [
+        'BEGIN:VEVENT',
+        `UID:openlearning-${start.getTime()}-${dayIndex}-${topicIndex}@openlearning`,
+        `DTSTAMP:${formatLocalDate(new Date())}`,
+        `DTSTART:${formatLocalDate(start)}`,
+        `DTEND:${formatLocalDate(end)}`,
+        `SUMMARY:${escapeIcsText(topic.topicTitle)}`,
+        `DESCRIPTION:${escapeIcsText(`Course: ${selectedCourse}\nModule: ${topic.moduleTitle}\nStudy session ${dayIndex + 1} of ${generatedSchedule.length}.\nPace: ${unitsPerDay} topics per day.`)}`,
+        'END:VEVENT',
+      ].join('\r\n');
+    })).join('\r\n');
 
-    const recurRule = `RRULE:FREQ=WEEKLY;UNTIL=${formatDate(lastDayEvent)};BYDAY=${byDayStr}`;
-    
-    const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&details=${details}&dates=${dates}&recur=${recurRule}`;
-    window.open(url, '_blank');
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Open Learning OS//Study Schedule//EN',
+      'CALSCALE:GREGORIAN',
+      `X-WR-CALNAME:${escapeIcsText(`${selectedCourse} Learning Plan`)}`,
+      events,
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${selectedCourse.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-learning-plan.ics`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   const formatTime12Hour = (time24) => {
@@ -234,13 +347,28 @@ export default function Schedule() {
                 <h2 className="text-2xl font-display text-[var(--color-ink)]">Your Learning Plan</h2>
                 <p className="text-[var(--color-body)] mt-1 text-sm">Starting tomorrow • {formatTime12Hour(timeSlot)}</p>
               </div>
-              <button
-                onClick={handleAddToCalendar}
-                className="flex items-center gap-2 bg-[var(--color-surface-card)] text-[var(--color-ink)] py-2.5 px-5 rounded-[var(--rounded-pill)] font-medium text-sm hover:bg-[var(--color-canvas-soft)] border border-[var(--color-hairline)] transition-all shadow-sm"
-              >
-                <span className="material-symbols-outlined text-[18px]">calendar_month</span>
-                Sync Calendar
-              </button>
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  onClick={handleAutomaticCalendarImport}
+                  disabled={isSyncingCalendar}
+                  className="flex items-center gap-2 bg-[var(--color-primary)] text-white py-2.5 px-4 rounded-[var(--rounded-pill)] font-medium text-sm hover:bg-[var(--color-primary-active)] transition-all shadow-sm disabled:opacity-60"
+                >
+                  <span className="material-symbols-outlined text-[18px]">{isSyncingCalendar ? 'sync' : 'event_available'}</span>
+                  {isSyncingCalendar ? 'Adding to Calendar...' : 'Add automatically'}
+                </button>
+                <button
+                  onClick={handleDownloadFullPlan}
+                  className="flex items-center gap-2 bg-[var(--color-surface-card)] text-[var(--color-ink)] py-2.5 px-4 rounded-[var(--rounded-pill)] font-medium text-sm hover:bg-[var(--color-canvas-soft)] border border-[var(--color-hairline)] transition-all shadow-sm"
+                >
+                  <span className="material-symbols-outlined text-[18px]">download</span>
+                  Download backup
+                </button>
+              </div>
+            </div>
+
+            <div className={`flex items-center gap-2 rounded-[var(--rounded-lg)] px-4 py-3 text-xs ${calendarStatus.includes('Could not') || calendarStatus.includes('unavailable') ? 'bg-red-50 text-red-700' : 'bg-[var(--color-primary-soft)] text-[var(--color-body)]'}`}>
+              <span className="material-symbols-outlined text-[18px] text-[var(--color-primary)]">info</span>
+              {calendarStatus || 'Add automatically connects Google Calendar and creates one event for every topic. The download button is available as a fallback.'}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

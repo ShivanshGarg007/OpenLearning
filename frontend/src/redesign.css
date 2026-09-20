@@ -25,25 +25,25 @@
   --color-canvas-soft: #FAF8F4;
   --color-surface-card: #ffffff;
   --color-surface-strong: #EDEAE3;
-  
+
   --color-ink: #1a1a1a;
   --color-body: #525252;
   --color-muted: #888078;
-  
+
   --color-primary: #537D96;
   --color-primary-active: #456b82;
   --color-primary-soft: rgba(83,125,150,0.08);
-  
+
   --color-accent: #44A194;
   --color-accent-soft: rgba(68,161,148,0.08);
-  
+
   --color-hairline: #E5E1D6;
   --color-hairline-strong: #D6D2CB;
-  
+
   --color-on-primary: #ffffff;
   --color-error: #dc2626;
   --color-success: #16a34a;
-  
+
   --color-gradient-mint: #a7e5d3;
   --color-gradient-peach: #f4c5a8;
   --color-gradient-lavender: #c8b8e0;
@@ -74,9 +74,9 @@
   font-family: 'Inter', sans-serif;
   color: var(--color-ink);
   min-height: 100vh;
-  
+
   /* Subtle warm grid pattern */
-  background-image: 
+  background-image:
     linear-gradient(to right, rgba(229, 225, 214, 0.6) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(229, 225, 214, 0.6) 1px, transparent 1px);
   background-size: 32px 32px;
@@ -110,11 +110,11 @@
 .bg-primary { background-color: var(--color-primary); }
 .bg-accent { background-color: var(--color-accent); }
 
-.border-hairline { 
-  border: 1px solid var(--color-hairline); 
+.border-hairline {
+  border: 1px solid var(--color-hairline);
 }
-.border-hairline-strong { 
-  border: 1px solid var(--color-hairline-strong); 
+.border-hairline-strong {
+  border: 1px solid var(--color-hairline-strong);
 }
 
 /* =========================================
