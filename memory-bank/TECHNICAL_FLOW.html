@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenLearning OS - User & System Flow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1e293b;
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .slide-container {
+            width: 1400px;
+            height: 750px;
+            background: #ffffff;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border-radius: 1rem;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        .grid-bg {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        .stage-card {
+            width: 210px; /* Slightly narrower to give the sidebar more room */
+            height: 160px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            position: relative;
+            z-index: 10;
+        }
+        .stage-icon {
+            width: 36px;
+            height: 36px;
+            background: #eff6ff;
+            color: #3b82f6;
+            border-radius: 0.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            flex-shrink: 0;
+        }
+        .stage-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+        .stage-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 0.4rem;
+            line-height: 1.2;
+        }
+        .stage-desc {
+            font-size: 0.75rem;
+            color: #475569;
+            line-height: 1.3;
+        }
+        .arrow-right {
+            position: absolute;
+            right: -32px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            z-index: 0;
+            width: 24px;
+            height: 24px;
+        }
+        .arrow-left {
+            position: absolute;
+            left: -32px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            z-index: 0;
+            width: 24px;
+            height: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="slide-container grid-bg">
+        
+        <!-- Header -->
+        <header class="h-[80px] border-b border-slate-200 bg-white/80 backdrop-blur-sm flex justify-between items-center px-10 z-20 shrink-0">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">OpenLearning OS</h1>
+                <p class="text-slate-500 font-semibold tracking-wide text-xs mt-1 uppercase">Platform Experience Flow</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="h-2.5 w-2.5 bg-green-500 rounded-full animate-pulse"></div>
+                <span class="text-xs font-bold text-slate-600">PRODUCT FLOW</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex px-10 py-10 gap-10 relative items-center">
+            
+            <!-- Flow Area -->
+            <div class="flex-1 relative flex flex-col justify-center gap-[100px]">
+                
+                <!-- TOP ROW (1 to 4) -->
+                <div class="flex justify-between relative w-full">
+                    
+                    <!-- Stage 1 -->
+                    <div class="stage-card relative border-t-4 border-t-blue-500">
+                        <div class="stage-icon"><i data-lucide="target"></i></div>
+                        <h3 class="stage-title">1. Define Goal</h3>
+                        <p class="stage-desc">Enter any topic, or paste an expensive paid course URL.</p>
+                        <i data-lucide="arrow-right" class="arrow-right"></i>
+                    </div>
+
+                    <!-- Stage 2 -->
+                    <div class="stage-card relative border-t-4 border-t-purple-500">
+                        <div class="stage-icon bg-purple-50 text-purple-500"><i data-lucide="spider"></i></div>
+                        <h3 class="stage-title">2. Web Scraper</h3>
+                        <p class="stage-desc">Secretly extracts the proprietary syllabus from the paid course.</p>
+                        <i data-lucide="arrow-right" class="arrow-right"></i>
+                    </div>
+
+                    <!-- Stage 3 -->
+                    <div class="stage-card relative border-t-4 border-t-indigo-500">
+                        <div class="stage-icon bg-indigo-50 text-indigo-500"><i data-lucide="map"></i></div>
+                        <h3 class="stage-title">3. AI Architect</h3>
+                        <p class="stage-desc">Generates a highly structured, personalized learning roadmap.</p>
+                        <i data-lucide="arrow-right" class="arrow-right"></i>
+                    </div>
+
+                    <!-- Stage 4 -->
+                    <div class="stage-card relative border-t-4 border-t-red-500">
+                        <div class="stage-icon bg-red-50 text-red-500"><i data-lucide="youtube"></i></div>
+                        <h3 class="stage-title">4. Content Map</h3>
+                        <p class="stage-desc">Matches the absolute best free video tutorials to every step.</p>
+                        
+                        <!-- Down Arrow Connecting Row 1 to Row 2 -->
+                        <div class="absolute -bottom-[100px] right-[95px] flex flex-col items-center z-0">
+                            <div class="w-[3px] h-[80px] bg-slate-300"></div>
+                            <i data-lucide="chevron-down" class="text-slate-400 w-6 h-6 -mt-3"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOTTOM ROW (8 to 5) - REVERSE DIRECTION -->
+                <div class="flex justify-between relative w-full flex-row-reverse">
+                    
+                    <!-- Stage 5 (Rightmost) -->
+                    <div class="stage-card relative border-b-4 border-b-orange-500">
+                        <div class="stage-icon bg-orange-50 text-orange-500"><i data-lucide="calendar-days"></i></div>
+                        <h3 class="stage-title">5. Auto-Schedule</h3>
+                        <p class="stage-desc">Divides the huge roadmap into a manageable weekly calendar.</p>
+                        <i data-lucide="arrow-left" class="arrow-left"></i>
+                    </div>
+
+                    <!-- Stage 6 -->
+                    <div class="stage-card relative border-b-4 border-b-sky-500">
+                        <div class="stage-icon bg-sky-50 text-sky-500"><i data-lucide="monitor-play"></i></div>
+                        <h3 class="stage-title">6. Learning Hub</h3>
+                        <p class="stage-desc">Distraction-free player with curated lessons and deep-dive notes.</p>
+                        <i data-lucide="arrow-left" class="arrow-left"></i>
+                    </div>
+
+                    <!-- Stage 7 -->
+                    <div class="stage-card relative border-b-4 border-b-violet-500">
+                        <div class="stage-icon bg-violet-50 text-violet-500"><i data-lucide="mic"></i></div>
+                        <h3 class="stage-title">7. AI Tutor</h3>
+                        <p class="stage-desc">Real-time voice tutor that knows exactly what video you are watching.</p>
+                        <i data-lucide="arrow-left" class="arrow-left"></i>
+                    </div>
+
+                    <!-- Stage 8 (Leftmost) -->
+                    <div class="stage-card relative border-l-4 border-b-4 border-teal-500 border-t-0 border-r-0">
+                        <div class="stage-icon bg-teal-50 text-teal-500"><i data-lucide="check-circle-2"></i></div>
+                        <h3 class="stage-title">8. Verification</h3>
+                        <p class="stage-desc">Pass the AI-generated custom quiz to unlock the next lesson!</p>
+                        
+                        <!-- Loop Arrow to Stage 6 -->
+                        <div class="absolute -top-[100px] right-[95px] flex flex-col items-center z-0 opacity-40">
+                            <i data-lucide="chevron-up" class="text-teal-500 w-6 h-6 -mb-3"></i>
+                            <div class="w-[3px] h-[80px] border-l-4 border-dotted border-teal-400"></div>
+                            <span class="absolute top-[40px] -right-[100px] text-[10px] font-bold text-teal-600 tracking-wider">LOOP TO NEXT</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Expanded Tech Stack Panel -->
+            <div class="w-[300px] h-full bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col shadow-sm shrink-0">
+                <h2 class="text-base font-bold text-slate-800 border-b border-slate-200 pb-2 mb-4 flex items-center gap-2 shrink-0">
+                    <i data-lucide="cpu" class="w-4 h-4 text-slate-500"></i> Tech Stack
+                </h2>
+                
+                <div class="flex-1 overflow-y-auto space-y-4 pr-1">
+                    <!-- Category -->
+                    <div>
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Frontend & UI</h4>
+                        <div class="flex flex-wrap gap-1.5">
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">React 18</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">TypeScript</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Vite</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Tailwind CSS</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Spline (3D)</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Framer Motion</span>
+                        </div>
+                    </div>
+
+                    <!-- Category -->
+                    <div>
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">AI Engine & Scraping</h4>
+                        <div class="flex flex-wrap gap-1.5">
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Python 3.12</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">FastAPI</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Crawl4AI</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">youtube-search-python</span>
+                        </div>
+                    </div>
+
+                    <!-- Category -->
+                    <div>
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">AI Models & Data</h4>
+                        <div class="flex flex-wrap gap-1.5">
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Gemini 2.5 Flash</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Gemini Live API</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Pydantic</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">LangChain</span>
+                        </div>
+                    </div>
+
+                    <!-- Category -->
+                    <div>
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Backend & Real-Time</h4>
+                        <div class="flex flex-wrap gap-1.5">
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Node.js</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Express</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">WebSockets</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Multer</span>
+                        </div>
+                    </div>
+
+                    <!-- Category -->
+                    <div>
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Database & Auth</h4>
+                        <div class="flex flex-wrap gap-1.5">
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">Supabase</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">PostgreSQL</span>
+                            <span class="px-2 py-1 bg-white border border-slate-200 text-slate-700 text-[10px] font-semibold rounded shadow-sm">JWT Auth</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Final Outcome Box -->
+                <div class="mt-auto pt-3 border-t border-slate-200 shrink-0">
+                    <h4 class="text-[10px] font-bold text-slate-800 uppercase tracking-wider mb-1">Result</h4>
+                    <p class="text-[10px] text-slate-500 leading-relaxed">
+                        Bootcamp-quality education generated for free.
+                    </p>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

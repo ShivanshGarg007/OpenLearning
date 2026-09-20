@@ -217,10 +217,12 @@ app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
         const elKey = process.env.ELEVEN_LABS_API_KEY;
 
         // Step 1: ElevenLabs STT — transcribe user audio
+        const fileMime = req.file.mimetype || 'audio/webm';
+        const fileExt = fileMime.includes('ogg') ? 'ogg' : fileMime.includes('mp4') ? 'mp4' : 'webm';
         const sttForm = new FormData();
         sttForm.append('file', req.file.buffer, {
-            filename: 'audio.webm',
-            contentType: req.file.mimetype || 'audio/webm',
+            filename: `audio.${fileExt}`,
+            contentType: fileMime,
         });
         sttForm.append('model_id', 'scribe_v1');
 
@@ -259,8 +261,9 @@ app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
         ttsRes.data.pipe(res);
 
     } catch (error) {
-        console.error('[Voice] Error:', error.response?.data || error.message);
-        res.status(500).json({ error: 'Voice chat failed' });
+        const detail = error.response?.data;
+        console.error('[Voice] Error:', error.message, detail ? JSON.stringify(detail) : '');
+        res.status(500).json({ error: 'Voice chat failed', detail });
     }
 });
 
