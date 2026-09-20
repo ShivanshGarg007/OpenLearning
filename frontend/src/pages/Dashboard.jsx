@@ -92,155 +92,199 @@ export default function Dashboard() {
 
   const upcomingModules = roadmap.modules.slice(0, 2);
 
+  // Format current date
+  const currentDate = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric'
+  });
+
   return (
-    <div className="w-full min-h-full text-[#1a1a1a] selection:bg-[#537D96]/20 selection:text-[#537D96]">
-
-      {/* Main Content */}
-      <div className="w-full relative">
-        <header className="sticky top-0 z-10 bg-[#F4F0E4]/80 backdrop-blur-md px-8 py-6 flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-[#1a1a1a]" style={{ fontFamily: "'Lexend', sans-serif" }}>Good morning, {user.firstName}</h1>
-            <p className="text-neutral-500 text-sm mt-1">{user.email || 'Ready to continue your journey?'}</p>
+    <div className="w-full min-h-full redesign-root bg-transparent">
+      
+      {/* Page Header */}
+      <div className="p-5 md:pt-8 md:px-12 md:pb-6 flex flex-col md:flex-row md:justify-between md:items-end gap-4">
+        <div>
+          <div className="text-[11px] tracking-widest text-[var(--color-muted)] uppercase mb-2 font-medium">
+            Good morning, {user.firstName}
           </div>
-          <div className="flex items-center gap-4">
-            <div className="relative">
-              <span className="material-symbols-outlined text-neutral-500 p-2 hover:bg-white/50 rounded-full cursor-pointer transition-colors">notifications</span>
-              <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-[#F4F0E4]"></span>
-            </div>
-            <div className="relative group">
-              <input className="pl-10 pr-4 py-2 bg-white/50 border-none rounded-full text-sm w-64 focus:ring-1 focus:ring-[#537D96]/30 shadow-sm transition-all placeholder:text-neutral-400" placeholder="Search..." type="text" />
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-lg">search</span>
-            </div>
-          </div>
-        </header>
+          <h1 className="text-[24px] font-[300] text-[var(--color-ink)]" style={{ fontFamily: "'Waldenburg', 'Times New Roman', serif" }}>
+            Your Learning Dashboard
+          </h1>
+        </div>
+        <div className="text-sm text-[var(--color-muted)] font-medium">
+          {currentDate}
+        </div>
+      </div>
 
-        <div className="px-8 pb-12 space-y-8">
-          {/* Current Course Card */}
-          <div className="bg-white rounded-2xl p-8 flex flex-col md:flex-row gap-8 items-center md:items-start border border-[#E5E1D6] shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]">
-            <div className="flex-1 space-y-6">
-              <div>
-                <span className="inline-block px-3 py-1 bg-blue-50 text-[#537D96] text-xs font-bold uppercase tracking-wider rounded-full mb-3">In Progress</span>
-                <h2 className="text-3xl font-bold text-[#1a1a1a] leading-tight" style={{ fontFamily: "'Lexend', sans-serif" }}>{roadmap.courseTitle}</h2>
-                <p className="text-neutral-600 mt-2 max-w-lg">
-                  {topicCount > 0
-                    ? `${moduleCount} modules and ${topicCount} topics ready to learn. Keep building your momentum.`
-                    : 'Generate your first roadmap from a topic or course link to start tracking real progress.'}
-                </p>
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm font-medium">
-                  <span className="text-[#1a1a1a]">{progressPercent}% Complete</span>
-                  <span className="text-neutral-400">{completedTopics}/{topicCount} Lessons</span>
-                </div>
-                <div className="h-2 w-full bg-neutral-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#537D96] rounded-full" style={{ width: `${progressPercent}%` }}></div>
-                </div>
-              </div>
-              <div className="flex gap-4 pt-2">
-                <button
-                  className="bg-[#537D96] text-white px-6 py-3 rounded-xl font-medium shadow-lg shadow-[#537D96]/20 hover:shadow-[#537D96]/30 hover:-translate-y-0.5 transition-all flex items-center gap-2"
-                  onClick={() => navigate('/video-player')}
-                >
-                  <span className="material-symbols-outlined">play_circle</span>
-                  Resume Learning
-                </button>
-                <button
-                  className="px-6 py-3 rounded-xl font-medium text-neutral-600 hover:bg-neutral-50 transition-colors border border-transparent hover:border-neutral-200"
-                  onClick={() => navigate('/roadmap')}
-                >
-                  View Syllabus
-                </button>
-                <button
-                  className="px-6 py-3 rounded-xl font-medium text-[#537D96] hover:bg-[#537D96]/5 transition-colors border border-[#537D96]/20"
-                  onClick={() => navigate('/choose-path')}
-                >
-                  New Roadmap
-                </button>
-              </div>
+      {/* Hero Progress Band */}
+      <div className="px-5 md:px-12 pb-8">
+        <div className="bg-[var(--color-surface-card)] border border-[var(--color-hairline)] rounded-[var(--rounded-xxl)] flex flex-col md:flex-row overflow-hidden">
+          {/* Content Column */}
+          <div className="w-full md:w-[60%] p-8 md:p-10 flex flex-col justify-center">
+            <div>
+              <span className="bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-[var(--rounded-pill)] inline-block mb-4">
+                In Progress
+              </span>
             </div>
-            <div className="w-full md:w-1/3 aspect-[4/3] bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl flex items-center justify-center relative overflow-hidden group">
-              <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(#537D96 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
-              <span className="material-symbols-outlined text-[#537D96] text-8xl opacity-80 group-hover:scale-110 transition-transform duration-500">architecture</span>
-            </div>
-          </div>
+            
+            <h2 className="text-[32px] font-[300] text-[var(--color-ink)] max-w-lg mb-2 leading-tight" style={{ fontFamily: "'Waldenburg', 'Times New Roman', serif" }}>
+              {roadmap.courseTitle}
+            </h2>
+            
+            <p className="text-[var(--color-body)] text-base mb-8">
+              {topicCount > 0
+                ? `${moduleCount} modules and ${topicCount} topics ready to learn.`
+                : 'Generate your first roadmap to start tracking real progress.'}
+            </p>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-3 gap-6">
-            <div className="bg-white p-6 rounded-2xl border border-[#E5E1D6] hover:border-[#537D96]/20 transition-colors shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]">
-              <div className="flex items-start justify-between mb-4">
-                <div className="p-3 bg-orange-50 rounded-xl text-orange-600">
-                  <span className="material-symbols-outlined">local_fire_department</span>
-                </div>
-                <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md">+2 this week</span>
+            <div className="mb-8 w-full max-w-md">
+              <div className="text-sm text-[var(--color-ink)] mb-2 font-medium">
+                {progressPercent}% complete • {completedTopics}/{topicCount} lessons
               </div>
-              <h3 className="text-3xl font-bold text-[#1a1a1a]">{dayStreak}</h3>
-              <p className="text-sm text-neutral-500 mt-1">Day Streak</p>
+              <div className="h-[6px] w-full bg-[var(--color-hairline)] rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-[var(--color-primary)] rounded-full transition-all duration-500 ease-out"
+                  style={{ width: `${progressPercent}%` }}
+                ></div>
+              </div>
             </div>
-            <div className="bg-white p-6 rounded-2xl border border-[#E5E1D6] hover:border-[#537D96]/20 transition-colors shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]">
-              <div className="flex items-start justify-between mb-4">
-                <div className="p-3 bg-purple-50 rounded-xl text-purple-600">
-                  <span className="material-symbols-outlined">schedule</span>
-                </div>
-              </div>
-              <h3 className="text-3xl font-bold text-[#1a1a1a]">{learningHours}h</h3>
-              <p className="text-sm text-neutral-500 mt-1">Total Learning Time</p>
-            </div>
-            <div className="bg-white p-6 rounded-2xl border border-[#E5E1D6] hover:border-[#537D96]/20 transition-colors shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]">
-              <div className="flex items-start justify-between mb-4">
-                <div className="p-3 bg-blue-50 rounded-xl text-[#537D96]">
-                  <span className="material-symbols-outlined">military_tech</span>
-                </div>
-              </div>
-              <h3 className="text-3xl font-bold text-[#1a1a1a]">{certificates}</h3>
-              <p className="text-sm text-neutral-500 mt-1">Certificates Earned</p>
+
+            <div className="flex flex-wrap gap-4">
+              <button
+                className="bg-[var(--color-primary)] text-[var(--color-on-primary)] rounded-[var(--rounded-pill)] px-6 py-3 text-sm font-medium hover:bg-[var(--color-primary-active)] transition-colors flex items-center gap-2"
+                onClick={() => navigate('/video-player')}
+              >
+                Resume Learning
+              </button>
+              <button
+                className="bg-transparent border border-[var(--color-hairline-strong)] text-[var(--color-ink)] rounded-[var(--rounded-pill)] px-6 py-3 text-sm font-medium hover:bg-[var(--color-surface-strong)] transition-colors"
+                onClick={() => navigate('/roadmap')}
+              >
+                View Roadmap
+              </button>
+              <button
+                className="text-[var(--color-muted)] rounded-[var(--rounded-pill)] px-6 py-3 text-sm font-medium hover:text-[var(--color-ink)] transition-colors"
+                onClick={() => navigate('/choose-path')}
+              >
+                New Roadmap
+              </button>
             </div>
           </div>
 
-          {/* Continue Learning */}
-          <div>
-            <div className="flex justify-between items-end mb-6">
-              <h3 className="text-lg font-bold text-[#1a1a1a]" style={{ fontFamily: "'Lexend', sans-serif" }}>Continue Learning</h3>
-              <button onClick={() => navigate('/roadmap')} className="text-sm text-[#537D96] font-medium hover:underline">View all courses</button>
-            </div>
-            <div className="grid grid-cols-2 gap-6">
-              {upcomingModules.length > 0 ? (
-                upcomingModules.map((module, index) => {
-                  const topicsInModule = Array.isArray(module?.topics) ? module.topics.length : 0;
-                  const moduleProgress = topicCount > 0 ? Math.min(100, Math.round((progressPercent / 100) * (index === 0 ? 60 : 30))) : 0;
-
-                  return (
-                    <div key={module?.module_title || index} className="bg-white p-5 rounded-2xl border border-[#E5E1D6] flex gap-4 hover:shadow-lg transition-all cursor-pointer group shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]">
-                      <div className="w-20 h-20 rounded-xl bg-teal-50 flex items-center justify-center flex-shrink-0 text-teal-600">
-                        <span className="material-symbols-outlined text-3xl">menu_book</span>
-                      </div>
-                      <div className="flex-1 flex flex-col justify-center">
-                        <h4 className="font-bold text-[#1a1a1a] group-hover:text-[#537D96] transition-colors">{module?.module_title || `Module ${index + 1}`}</h4>
-                        <p className="text-xs text-neutral-500 mt-1 mb-3">{topicsInModule} topics • {toTitle(user.firstName)}'s path</p>
-                        <div className="w-full bg-neutral-100 h-1.5 rounded-full overflow-hidden">
-                          <div className="bg-teal-500 h-full" style={{ width: `${moduleProgress}%` }}></div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="col-span-2 bg-white p-6 rounded-2xl border border-[#E5E1D6] shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]">
-                  <p className="text-sm text-neutral-600">No modules yet. Complete onboarding and generate a roadmap to populate this section with real learning content.</p>
-                  <button
-                    onClick={() => navigate('/choose-path')}
-                    className="mt-4 inline-flex items-center gap-2 bg-[#537D96] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#456b82] transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">route</span>
-                    Start From Choose Path
-                  </button>
-                </div>
-              )}
-            </div>
+          {/* Decorative Column */}
+          <div className="w-full md:w-[40%] bg-[var(--color-surface-card)] relative flex items-center justify-center min-h-[250px] overflow-hidden border-t md:border-t-0 md:border-l border-[var(--color-hairline)]">
+            <div className="absolute w-[200px] h-[200px] rounded-full bg-[var(--color-gradient-mint)] blur-[60px] opacity-50 mix-blend-multiply"></div>
+            <span className="material-symbols-outlined text-[120px] text-[var(--color-primary)] opacity-15 relative z-10 select-none">
+              auto_stories
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Right Sidebar - Roadmap Preview */}
+      {/* Stats Grid */}
+      <div className="px-5 md:px-12 pb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Streak Card */}
+          <div className="bg-[var(--color-surface-card)] border border-[var(--color-hairline)] rounded-[var(--rounded-xl)] p-6 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-shadow">
+            <div className="w-[40px] h-[40px] rounded-[var(--rounded-lg)] bg-[var(--color-gradient-peach)]/30 flex items-center justify-center text-[var(--color-ink)] mb-4">
+              <span className="material-symbols-outlined text-[22px]">local_fire_department</span>
+            </div>
+            <div className="text-[40px] font-bold text-[var(--color-ink)] leading-none mb-1 font-body">
+              {dayStreak}
+            </div>
+            <div className="text-sm text-[var(--color-body)] font-medium">Day Streak</div>
+          </div>
+
+          {/* Hours Card */}
+          <div className="bg-[var(--color-surface-card)] border border-[var(--color-hairline)] rounded-[var(--rounded-xl)] p-6 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-shadow">
+            <div className="w-[40px] h-[40px] rounded-[var(--rounded-lg)] bg-[var(--color-gradient-mint)]/30 flex items-center justify-center text-[var(--color-ink)] mb-4">
+              <span className="material-symbols-outlined text-[22px]">schedule</span>
+            </div>
+            <div className="text-[40px] font-bold text-[var(--color-ink)] leading-none mb-1 font-body">
+              {learningHours}
+            </div>
+            <div className="text-sm text-[var(--color-body)] font-medium">Learning Hours</div>
+          </div>
+
+          {/* Certificates Card */}
+          <div className="bg-[var(--color-surface-card)] border border-[var(--color-hairline)] rounded-[var(--rounded-xl)] p-6 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-shadow">
+            <div className="w-[40px] h-[40px] rounded-[var(--rounded-lg)] bg-[var(--color-gradient-lavender)]/30 flex items-center justify-center text-[var(--color-ink)] mb-4">
+              <span className="material-symbols-outlined text-[22px]">military_tech</span>
+            </div>
+            <div className="text-[40px] font-bold text-[var(--color-ink)] leading-none mb-1 font-body">
+              {certificates}
+            </div>
+            <div className="text-sm text-[var(--color-body)] font-medium">Certificates</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Continue Learning */}
+      <div className="px-5 md:px-12 pb-12">
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-[20px] font-medium text-[var(--color-ink)] font-body">
+            Continue Learning
+          </h3>
+          <button 
+            onClick={() => navigate('/roadmap')} 
+            className="text-[var(--color-primary)] text-sm font-medium hover:underline flex items-center"
+          >
+            View all <span className="material-symbols-outlined text-[18px] ml-1">arrow_forward</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {upcomingModules.length > 0 ? (
+            upcomingModules.map((module, index) => {
+              const topicsInModule = Array.isArray(module?.topics) ? module.topics.length : 0;
+              const moduleProgress = topicCount > 0 ? Math.min(100, Math.round((progressPercent / 100) * (index === 0 ? 60 : 30))) : 0;
+
+              return (
+                <div 
+                  key={module?.module_title || index} 
+                  onClick={() => navigate('/video-player')}
+                  className="bg-[var(--color-surface-card)] border border-[var(--color-hairline)] rounded-[var(--rounded-xl)] p-5 flex flex-row items-center gap-5 hover:scale-[1.01] hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-all cursor-pointer group"
+                >
+                  <div className="w-[80px] h-[80px] shrink-0 bg-[var(--color-surface-strong)] rounded-[var(--rounded-lg)] flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[32px] text-[var(--color-primary)]">menu_book</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-base font-medium text-[var(--color-ink)] truncate mb-1">
+                      {module?.module_title || `Module ${index + 1}`}
+                    </h4>
+                    <p className="text-xs text-[var(--color-muted)] mb-3 font-medium">
+                      {topicsInModule} topics • {toTitle(user.firstName)}'s path
+                    </p>
+                    <div className="h-[4px] w-full bg-[var(--color-hairline)] rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-[var(--color-primary)] rounded-full transition-all duration-500" 
+                        style={{ width: `${moduleProgress}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="col-span-1 md:col-span-2 relative overflow-hidden bg-[var(--color-surface-card)] border border-[var(--color-hairline)] rounded-[var(--rounded-xl)] p-8 flex flex-col items-center justify-center text-center">
+              <div className="absolute w-[150px] h-[150px] rounded-full bg-[var(--color-gradient-sky)] blur-[50px] opacity-40 mix-blend-multiply"></div>
+              <div className="relative z-10 flex flex-col items-center">
+                <span className="material-symbols-outlined text-[48px] text-[var(--color-muted)] mb-4 opacity-50">route</span>
+                <p className="text-base text-[var(--color-ink)] font-medium mb-2">No roadmap yet. Start your journey.</p>
+                <p className="text-sm text-[var(--color-body)] mb-6 max-w-md">Generate a personalized learning path and start tracking your progress here.</p>
+                <button
+                  onClick={() => navigate('/choose-path')}
+                  className="bg-[var(--color-primary)] text-[var(--color-on-primary)] px-6 py-2.5 rounded-[var(--rounded-pill)] text-sm font-medium hover:bg-[var(--color-primary-active)] transition-colors"
+                >
+                  Choose Path
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
     </div>
   );
 }

@@ -67,98 +67,93 @@ export default function CommunityChat() {
   };
 
   return (
-    <div className="w-full min-h-full">
-      <main className="flex-1 flex flex-col min-h-full relative bg-[#F4F0E4]">
-        <header className="h-20 px-8 border-b border-[#E5E1D6]/60 flex items-center justify-between shrink-0 bg-[#F4F0E4]/80 backdrop-blur-sm z-10 sticky top-0">
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#537D96] text-[20px]">tag</span>
-              <h2 className="font-bold text-lg text-[#1a1a1a]" style={{ fontFamily: "'Lexend', sans-serif" }}>General-Chat</h2>
+    <div className="redesign-root w-full h-full flex flex-col bg-[var(--color-canvas)]">
+      <header className="h-20 px-8 border-b border-[var(--color-hairline)] flex items-center justify-between shrink-0 bg-[var(--color-canvas)]/80 backdrop-blur-sm z-10 sticky top-0">
+        <div className="flex flex-col">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[var(--color-ink)] text-[20px]">forum</span>
+            <h2 className="font-display text-2xl text-[var(--color-ink)]">Community</h2>
+            <div className="flex items-center gap-1.5 ml-3 bg-[var(--color-surface-card)] px-2.5 py-1 rounded-[var(--rounded-pill)] border border-[var(--color-hairline)] shadow-sm">
+              <div className="w-2 h-2 rounded-full bg-[var(--color-success)] animate-pulse"></div>
+              <span className="text-xs text-[var(--color-body)] font-medium">{messages.length} Online</span>
             </div>
-            <p className="text-xs text-[#1a1a1a]/50 pl-7">Live community discussion powered by your database.</p>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-xs text-[#1a1a1a]/50">{messages.length} messages</span>
-          </div>
-        </header>
+        </div>
+      </header>
 
-        <div className="flex-1 overflow-y-auto p-8 space-y-6">
-          <div className="flex items-center justify-center py-4">
-            <div className="bg-black/5 px-3 py-1 rounded-full text-[10px] font-semibold tracking-wide text-[#1a1a1a]/40 uppercase">Today</div>
-          </div>
-
-          {groupedMessages.length === 0 ? (
-            <div className="text-center text-sm text-[#1a1a1a]/45 py-8">No messages yet. Start the conversation.</div>
-          ) : (
-            groupedMessages.map((item) => (
-              <div
-                key={item.id}
-                className={`flex gap-4 max-w-3xl ${item.isMine ? 'ml-auto flex-row-reverse' : ''}`}
-              >
-                <div className="w-10 h-10 rounded-full border border-white shadow-sm shrink-0 mt-1 bg-[#537D96]/15 flex items-center justify-center text-xs font-semibold text-[#537D96]">
-                  {(item.user_id || 'U').slice(0, 2).toUpperCase()}
-                </div>
-                <div className={`flex flex-col gap-1 ${item.isMine ? 'items-end' : ''}`}>
-                  <div className={`flex items-baseline gap-2 ${item.isMine ? 'flex-row-reverse' : ''}`}>
-                    <span className="font-semibold text-[#1a1a1a]">{item.isMine ? 'You' : 'Member'}</span>
-                    <span className="text-xs text-[#1a1a1a]/40">{item.timeLabel}</span>
-                  </div>
-                  <div
-                    className={`p-4 rounded-2xl shadow-sm border leading-relaxed ${item.isMine
-                      ? 'bg-[#537D96]/10 rounded-tr-sm text-right border-[#537D96]/20 text-[#1a1a1a]'
-                      : 'bg-white rounded-tl-sm border-black/5 text-[#1a1a1a]'
-                    }`}
-                  >
-                    <p>{item.content}</p>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-          <div className="h-4"></div>
+      <div className="flex-1 overflow-y-auto p-8 space-y-6">
+        <div className="flex items-center justify-center py-4">
+          <div className="bg-[var(--color-surface-strong)] px-3 py-1 rounded-[var(--rounded-pill)] text-[10px] font-semibold tracking-wide text-[var(--color-muted)] uppercase">Today</div>
         </div>
 
-        <div className="p-6 bg-[#F4F0E4]/95 backdrop-blur-md">
-          <div className="bg-white rounded-2xl border border-[#E5E1D6] p-2 flex flex-col gap-2 relative z-20 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]">
-            <textarea
-              className="w-full bg-transparent border-0 focus:ring-0 text-[#1a1a1a] placeholder-[#1a1a1a]/30 resize-none py-3 px-4 min-h-[50px] max-h-[150px]"
-              placeholder="Type your message..."
-              rows="1"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={onInputKeyDown}
-            ></textarea>
-            <div className="flex items-center justify-between px-2 pb-1">
-              <div className="flex items-center gap-1">
-                <button className="p-2 text-[#1a1a1a]/40 hover:text-[#537D96] hover:bg-[#537D96]/5 rounded-full transition-all">
-                  <span className="material-symbols-outlined text-[20px]">add_circle</span>
-                </button>
-                <button className="p-2 text-[#1a1a1a]/40 hover:text-[#537D96] hover:bg-[#537D96]/5 rounded-full transition-all">
-                  <span className="material-symbols-outlined text-[20px]">image</span>
-                </button>
-                <button className="p-2 text-[#1a1a1a]/40 hover:text-[#537D96] hover:bg-[#537D96]/5 rounded-full transition-all">
-                  <span className="material-symbols-outlined text-[20px]">mood</span>
-                </button>
-                <div className="h-4 w-px bg-[#DCDCDC] mx-1"></div>
-                <button className="p-2 text-[#1a1a1a]/40 hover:text-[#537D96] hover:bg-[#537D96]/5 rounded-full transition-all">
-                  <span className="material-symbols-outlined text-[20px]">mic</span>
-                </button>
+        {groupedMessages.length === 0 ? (
+          <div className="text-center text-sm text-[var(--color-muted)] py-8 font-body">No messages yet. Start the conversation.</div>
+        ) : (
+          groupedMessages.map((item) => (
+            <div
+              key={item.id}
+              className={`flex gap-4 max-w-3xl ${item.isMine ? 'ml-auto flex-row-reverse' : ''}`}
+            >
+              <div className="w-10 h-10 rounded-[var(--rounded-pill)] shrink-0 flex items-center justify-center text-xs font-semibold text-[var(--color-on-primary)] bg-[var(--color-primary)] shadow-sm">
+                {(item.user_id || 'U').slice(0, 2).toUpperCase()}
               </div>
-              <button
-                onClick={handleSend}
-                disabled={isSending || !message.trim()}
-                className="bg-[#537D96] text-white hover:bg-[#456b82] disabled:opacity-50 disabled:cursor-not-allowed px-6 py-2 rounded-xl text-sm font-medium shadow-md shadow-[#537D96]/20 transition-all flex items-center gap-2"
-              >
-                <span>{isSending ? 'Sending...' : 'Send'}</span>
-                <span className="material-symbols-outlined text-[16px]">send</span>
+              <div className={`flex flex-col gap-1.5 ${item.isMine ? 'items-end' : ''}`}>
+                <div className={`flex items-baseline gap-2 ${item.isMine ? 'flex-row-reverse' : ''}`}>
+                  <span className="font-semibold text-sm text-[var(--color-ink)]">{item.isMine ? 'You' : 'Member'}</span>
+                  <span className="text-xs text-[var(--color-muted)]">{item.timeLabel}</span>
+                </div>
+                <div
+                  className={`px-5 py-3.5 shadow-sm leading-relaxed text-sm font-body ${
+                    item.isMine
+                      ? 'bg-[var(--color-primary-soft)] rounded-[var(--rounded-xl)] rounded-tr-sm text-right text-[var(--color-ink)]'
+                      : 'bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] rounded-tl-sm border border-[var(--color-hairline)] text-[var(--color-ink)]'
+                  }`}
+                >
+                  <p>{item.content}</p>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+        <div className="h-4"></div>
+      </div>
+
+      <div className="p-6 bg-[var(--color-canvas)] border-t border-[var(--color-hairline)]">
+        <div className="bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] border border-[var(--color-hairline)] flex flex-col gap-2 shadow-sm focus-within:border-[var(--color-primary)] focus-within:ring-1 focus-within:ring-[var(--color-primary)] transition-all">
+          <textarea
+            className="w-full bg-transparent border-0 focus:ring-0 text-[var(--color-ink)] placeholder-[var(--color-muted)] resize-none p-4 min-h-[60px] max-h-[150px] font-body"
+            placeholder="Type your message..."
+            rows="1"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={onInputKeyDown}
+          ></textarea>
+          <div className="flex items-center justify-between px-3 pb-3">
+            <div className="flex items-center gap-1">
+              <button className="p-2 text-[var(--color-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] rounded-[var(--rounded-pill)] transition-all">
+                <span className="material-symbols-outlined text-[20px]">add_circle</span>
+              </button>
+              <button className="p-2 text-[var(--color-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] rounded-[var(--rounded-pill)] transition-all">
+                <span className="material-symbols-outlined text-[20px]">image</span>
+              </button>
+              <button className="p-2 text-[var(--color-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] rounded-[var(--rounded-pill)] transition-all">
+                <span className="material-symbols-outlined text-[20px]">mood</span>
               </button>
             </div>
-          </div>
-          <div className="text-center mt-3">
-            <p className="text-[10px] text-[#1a1a1a]/30">Enter to send, Shift + Enter for new line</p>
+            <button
+              onClick={handleSend}
+              disabled={isSending || !message.trim()}
+              className="bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[var(--color-primary-active)] disabled:opacity-50 disabled:cursor-not-allowed px-6 py-2 rounded-[var(--rounded-pill)] text-sm font-medium transition-all flex items-center gap-2"
+            >
+              <span>{isSending ? 'Sending...' : 'Send'}</span>
+              <span className="material-symbols-outlined text-[16px]">send</span>
+            </button>
           </div>
         </div>
-      </main>
+        <div className="text-center mt-3">
+          <p className="text-[11px] text-[var(--color-muted)]">Press Enter to send, Shift + Enter for new line</p>
+        </div>
+      </div>
     </div>
   );
 }

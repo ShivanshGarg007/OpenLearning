@@ -2,9 +2,9 @@ export default function OLCard({ children, className = '', hover = false, ...pro
   return (
     <div
       className={`
-        bg-white rounded-2xl border border-[#E5E1D6]
-        shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]
-        ${hover ? 'hover:shadow-[0_10px_30px_-5px_rgba(26,26,26,0.08)] hover:border-[#537D96]/20 transition-all duration-300' : ''}
+        bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] border border-[var(--color-hairline)]
+        shadow-sm hover:shadow-[0_4px_16px_rgba(0,0,0,0.04)]
+        ${hover ? 'hover:shadow-[0_10px_30px_-5px_rgba(26,26,26,0.08)] hover:border-[var(--color-ink)]/20 transition-all duration-300' : ''}
         ${className}
       `.trim()}
       {...props}

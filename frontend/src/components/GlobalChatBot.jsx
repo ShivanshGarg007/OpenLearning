@@ -58,12 +58,25 @@ export default function GlobalChatBot() {
     }
   };
 
+  // Minimal markdown renderer: bold + line breaks
+  const renderMarkdown = (text) => {
+    const parts = text.split(/(\*\*[^*]+\*\*)/g);
+    return parts.map((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={i}>{part.slice(2, -2)}</strong>;
+      }
+      return part.split('\n').map((line, j, arr) => (
+        <span key={`${i}-${j}`}>{line}{j < arr.length - 1 ? <br /> : null}</span>
+      ));
+    });
+  };
+
   return (
     <>
-      {/* Floating toggle button */}
+      {/* Floating toggle button — always teal */}
       <button
         onClick={() => setIsOpen(o => !o)}
-        className="fixed bottom-6 right-6 z-50 bg-[#44A194] text-white p-4 rounded-full shadow-xl hover:bg-[#3b8c80] transition-all hover:scale-110 active:scale-95"
+        className="fixed bottom-6 right-6 z-50 bg-[#44A194] text-white p-4 rounded-[var(--rounded-pill)] shadow-xl hover:bg-[#3b8c80] transition-all hover:scale-110 active:scale-95"
         title="AI Course Tutor"
         aria-label="Toggle AI Chat"
       >
@@ -72,10 +85,10 @@ export default function GlobalChatBot() {
 
       {/* Chat drawer */}
       {isOpen && (
-        <div className="fixed bottom-20 right-6 z-50 w-80 h-[480px] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+        <div className="fixed bottom-20 right-6 z-50 w-80 h-[480px] bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
           {/* Header */}
-          <div className="bg-gradient-to-r from-[#44A194] to-[#3b8c80] text-white p-4 flex items-center gap-3 shrink-0">
-            <div className="bg-white/20 p-1.5 rounded-full shrink-0">
+          <div className="bg-gradient-to-r from-[var(--color-surface-strong)] to-[#3b8c80] text-[var(--color-on-primary)] p-4 flex items-center gap-3 shrink-0">
+            <div className="bg-[var(--color-surface-card)]/20 p-1.5 rounded-[var(--rounded-pill)] shrink-0">
               <Bot size={16} />
             </div>
             <div className="min-w-0">
@@ -93,18 +106,18 @@ export default function GlobalChatBot() {
             {messages.map(m => (
               <div key={m.id} className={`flex gap-2 ${m.type === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {m.type === 'bot' && (
-                  <div className="bg-[#44A194] text-white p-1.5 rounded-full h-7 w-7 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="bg-[var(--color-surface-strong)] text-[var(--color-on-primary)] p-1.5 rounded-[var(--rounded-pill)] h-7 w-7 flex items-center justify-center shrink-0 mt-0.5">
                     <Bot size={13} />
                   </div>
                 )}
-                <div className={`text-xs px-3 py-2 rounded-xl max-w-[85%] leading-relaxed whitespace-pre-wrap ${
+                <div className={`text-xs px-3 py-2 rounded-[var(--rounded-xl)] max-w-[85%] leading-relaxed ${
                   m.type === 'user'
-                    ? 'bg-[#44A194] text-white rounded-tr-sm'
+                    ? 'bg-[var(--color-surface-strong)] text-[var(--color-on-primary)] rounded-tr-sm'
                     : m.isError
                     ? 'bg-red-50 border border-red-100 text-red-700 rounded-tl-sm'
-                    : 'bg-white border border-gray-100 text-gray-700 rounded-tl-sm'
+                    : 'bg-[var(--color-surface-card)] border border-gray-100 text-gray-700 rounded-tl-sm'
                 }`}>
-                  {m.text}
+                  {renderMarkdown(m.text)}
                 </div>
               </div>
             ))}
@@ -113,7 +126,7 @@ export default function GlobalChatBot() {
                 {[0, 0.2, 0.4].map((d, i) => (
                   <span
                     key={i}
-                    className="w-1.5 h-1.5 bg-[#44A194] rounded-full animate-bounce"
+                    className="w-1.5 h-1.5 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] animate-bounce"
                     style={{ animationDelay: `${d}s` }}
                   />
                 ))}
@@ -123,18 +136,18 @@ export default function GlobalChatBot() {
           </div>
 
           {/* Input */}
-          <form onSubmit={send} className="p-3 border-t bg-white flex gap-2 shrink-0">
+          <form onSubmit={send} className="p-3 border-t bg-[var(--color-surface-card)] flex gap-2 shrink-0">
             <input
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder="Ask anything about your course..."
-              className="flex-1 text-xs px-3 py-2 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-[#44A194] bg-gray-50 transition-all"
+              className="flex-1 text-xs px-3 py-2 border border-gray-200 rounded-[var(--rounded-pill)] focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-strong)] bg-gray-50 transition-all"
               autoComplete="off"
             />
             <button
               type="submit"
               disabled={isLoading || !input.trim()}
-              className="bg-[#44A194] text-white p-2 rounded-full disabled:opacity-50 shrink-0 hover:bg-[#3b8c80] transition-colors"
+              className="bg-[var(--color-surface-strong)] text-[var(--color-on-primary)] p-2 rounded-[var(--rounded-pill)] disabled:opacity-50 shrink-0 hover:bg-[#3b8c80] transition-colors"
             >
               <Send size={13} />
             </button>

@@ -1,10 +1,10 @@
 import { forwardRef } from 'react';
 
 const variants = {
-  primary: 'bg-[#537D96] text-white hover:bg-[#456b82] shadow-md shadow-[#537D96]/20 hover:shadow-[#537D96]/30',
-  secondary: 'bg-white text-[#1a1a1a] border border-[#E5E1D6] hover:bg-gray-50 shadow-sm',
-  ghost: 'text-[#525252] hover:text-[#1a1a1a] hover:bg-black/5',
-  danger: 'bg-red-500 text-white hover:bg-red-600 shadow-md shadow-red-500/20',
+  primary: 'bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[#456b82] shadow-md shadow-[var(--color-primary)]/20 hover:shadow-[var(--color-primary)]/30',
+  secondary: 'bg-[var(--color-surface-card)] text-[var(--color-ink)] border border-[var(--color-hairline)] hover:bg-gray-50 shadow-sm',
+  ghost: 'text-[#525252] hover:text-[var(--color-ink)] hover:bg-black/5',
+  danger: 'bg-red-500 text-[var(--color-on-primary)] hover:bg-red-600 shadow-md shadow-red-500/20',
 };
 
 const sizes = {
@@ -28,9 +28,9 @@ const OLButton = forwardRef(({
       disabled={disabled || loading}
       className={`
         inline-flex items-center justify-center gap-2
-        rounded-lg font-semibold
+        rounded-[var(--rounded-lg)] font-semibold
         transition-all duration-200
-        focus:outline-none focus:ring-2 focus:ring-[#537D96]/20
+        focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20
         disabled:opacity-50 disabled:cursor-not-allowed
         ${variants[variant] || variants.primary}
         ${sizes[size] || sizes.md}
