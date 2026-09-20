@@ -51,7 +51,6 @@ export default function Schedule() {
   const handleGenerateSchedule = () => {
     if (!roadmap || !roadmap.modules) return;
 
-    // Flatten topics to a single array
     const allTopics = [];
     roadmap.modules.forEach(mod => {
       mod.topics?.forEach(topic => {
@@ -64,19 +63,16 @@ export default function Schedule() {
 
     const schedule = [];
     let currentDate = new Date();
-    // Start from tomorrow
     currentDate.setDate(currentDate.getDate() + 1);
     
     let topicIndex = 0;
 
     while (topicIndex < allTopics.length) {
-      // Check if current day is excluded
       if (excludedDays.includes(currentDate.getDay())) {
         currentDate.setDate(currentDate.getDate() + 1);
         continue;
       }
 
-      // Assign units for this day
       const dayUnits = [];
       for (let i = 0; i < unitsPerDay && topicIndex < allTopics.length; i++) {
         dayUnits.push(allTopics[topicIndex]);
@@ -90,7 +86,6 @@ export default function Schedule() {
         });
       }
 
-      // Move to next day
       currentDate.setDate(currentDate.getDate() + 1);
     }
 
@@ -106,7 +101,6 @@ export default function Schedule() {
     startDate.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0);
 
     const endDate = new Date(startDate);
-    // Assume 1 unit ~= 1 hour of Google Calendar blocking
     endDate.setHours(startDate.getHours() + unitsPerDay);
     
     const formatDate = (d) => d.toISOString().replace(/-|:|\.\d\d\d/g, '');
@@ -122,7 +116,6 @@ export default function Schedule() {
     const includedDays = [0, 1, 2, 3, 4, 5, 6].filter(d => !excludedDays.includes(d));
     const byDayStr = includedDays.map(d => dayMap[d]).join(',');
 
-    // FREQ=WEEKLY is required by standard iCalendar properties when combining with BYDAY 
     const recurRule = `RRULE:FREQ=WEEKLY;UNTIL=${formatDate(lastDayEvent)};BYDAY=${byDayStr}`;
     
     const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&details=${details}&dates=${dates}&recur=${recurRule}`;
@@ -139,231 +132,145 @@ export default function Schedule() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFDF9] p-8 md:p-12 overflow-y-auto w-full">
-      <div className="max-w-5xl mx-auto space-y-8">
+    <div className="redesign-root min-h-screen bg-[var(--color-canvas)] p-8 md:p-12 overflow-y-auto w-full">
+      <div className="max-w-4xl mx-auto space-y-8">
         <div>
-          <h1 className="text-4xl font-bold text-[#1a1a1a] font-['Lexend'] tracking-tight">Your Schedule</h1>
-          <p className="mt-2 text-neutral-500">Plan your learning journey directly on the platform.</p>
+          <h1 className="text-[28px] font-display font-light text-[var(--color-ink)]">Study Schedule</h1>
+          <p className="mt-2 text-[var(--color-body)] font-body">Plan your learning journey directly on the platform.</p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Controls */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#E5E1D6]">
-              <h2 className="text-xl font-semibold text-[#1a1a1a] mb-4 flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#537D96]">menu_book</span>
-                Course Details
-              </h2>
-              <div className="p-4 rounded-xl border border-[#537D96] bg-[#537D96]/5 ring-1 ring-[#537D96]">
-                {roadmap ? (
-                  <>
-                    <p className="font-medium text-[#537D96] text-lg">{selectedCourse}</p>
-                    <p className="text-sm text-neutral-600 mt-1">Total Learning Units: {totalUnits}</p>
-                  </>
-                ) : (
-                  <p className="text-neutral-500">No active course found. Please generate a roadmap first.</p>
-                )}
+        <div className="bg-[var(--color-surface-card)] rounded-[var(--rounded-xxl)] p-8 shadow-sm border border-[var(--color-hairline)] space-y-8">
+          
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-muted)] font-body">Course</h2>
+            <div className="p-4 rounded-[var(--rounded-lg)] border border-[var(--color-hairline)] bg-[var(--color-canvas-soft)] flex justify-between items-center">
+              {roadmap ? (
+                <>
+                  <span className="font-medium text-[var(--color-ink)] text-lg">{selectedCourse}</span>
+                  <span className="text-sm text-[var(--color-body)] bg-[var(--color-surface-strong)] px-3 py-1 rounded-[var(--rounded-pill)]">{totalUnits} units</span>
+                </>
+              ) : (
+                <span className="text-[var(--color-muted)]">No active course found.</span>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-4">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-muted)] font-body">Pace (Topics per day)</h2>
+              <div className="flex items-center gap-4 bg-[var(--color-canvas-soft)] p-4 rounded-[var(--rounded-lg)] border border-[var(--color-hairline)]">
+                <input 
+                  type="range" 
+                  min="1" 
+                  max="5" 
+                  value={unitsPerDay} 
+                  onChange={(e) => setUnitsPerDay(parseInt(e.target.value))}
+                  className="w-full h-1 bg-[var(--color-hairline-strong)] rounded-full appearance-none cursor-pointer accent-[var(--color-primary)]"
+                  disabled={!roadmap}
+                />
+                <div className="w-10 h-10 flex items-center justify-center bg-[var(--color-primary)] text-[var(--color-on-primary)] font-medium rounded-[var(--rounded-lg)] shrink-0 shadow-sm">
+                  {unitsPerDay}
+                </div>
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#E5E1D6]">
-              <h2 className="text-xl font-semibold text-[#1a1a1a] mb-4 flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#537D96]">speed</span>
-                Learning Pace
-              </h2>
-              <div className="space-y-4">
-                <p className="text-sm text-neutral-500">How many units do you want to complete per day?</p>
-                <div className="flex items-center gap-4">
-                  <input 
-                    type="range" 
-                    min="1" 
-                    max="5" 
-                    value={unitsPerDay} 
-                    onChange={(e) => setUnitsPerDay(parseInt(e.target.value))}
-                    className="w-full h-2 bg-[#E5E1D6] rounded-lg appearance-none cursor-pointer accent-[#537D96]"
+            <div className="space-y-4">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-muted)] font-body">Study Time</h2>
+              <div className="relative bg-[var(--color-canvas-soft)] rounded-[var(--rounded-lg)] border border-[var(--color-hairline)] flex items-center px-4">
+                <span className="material-symbols-outlined text-[var(--color-muted)] mr-2">schedule</span>
+                <input 
+                  type="time" 
+                  value={timeSlot} 
+                  onChange={(e) => setTimeSlot(e.target.value)} 
+                  disabled={!roadmap}
+                  className="w-full py-4 bg-transparent text-[var(--color-ink)] font-medium text-lg focus:outline-none disabled:opacity-50"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-muted)] font-body">Study Days</h2>
+            <div className="flex flex-wrap gap-3">
+              {weekDays.map(day => {
+                const isExcluded = excludedDays.includes(day.value);
+                return (
+                  <button
+                    key={day.value}
+                    onClick={() => toggleExcludedDay(day.value)}
                     disabled={!roadmap}
-                  />
-                  <div className="w-12 h-12 flex items-center justify-center bg-[#537D96]/10 text-[#537D96] font-bold rounded-lg shrink-0">
-                    {unitsPerDay}
-                  </div>
-                </div>
-                <div className="flex justify-between text-xs text-neutral-400 font-medium">
-                  <span>Relaxed (1)</span>
-                  <span>Intense (5)</span>
-                </div>
-              </div>
+                    className={`px-5 py-2.5 rounded-[var(--rounded-pill)] text-sm font-medium transition-all ${
+                      !isExcluded 
+                        ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm' 
+                        : 'bg-[var(--color-surface-strong)] text-[var(--color-muted)] hover:bg-[var(--color-hairline)]'
+                    }`}
+                  >
+                    {day.label}
+                  </button>
+                );
+              })}
             </div>
-
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#E5E1D6]">
-               <h2 className="text-xl font-semibold text-[#1a1a1a] mb-4 flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#537D96]">event_busy</span>
-                Days to Exclude
-              </h2>
-              <p className="text-sm text-neutral-500 mb-3">Select days you completely want to pause learning:</p>
-              <div className="flex flex-wrap gap-2">
-                {weekDays.map(day => {
-                  const isExcluded = excludedDays.includes(day.value);
-                  return (
-                    <button
-                      key={day.value}
-                      onClick={() => toggleExcludedDay(day.value)}
-                      disabled={!roadmap}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${
-                        isExcluded 
-                          ? 'bg-red-50 text-red-600 border-red-200' 
-                          : 'bg-white text-neutral-600 border-[#E5E1D6] hover:bg-neutral-50'
-                      }`}
-                    >
-                      {day.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#E5E1D6]">
-              <h2 className="text-xl font-semibold text-[#1a1a1a] mb-4 flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#537D96]">schedule</span>
-                Preferred Time Slot
-              </h2>
-              <div className="space-y-4">
-                <p className="text-sm text-neutral-500">Pick a consistent time every day to focus on your learning:</p>
-                <div className="relative">
-                  <input 
-                    type="time" 
-                    value={timeSlot} 
-                    onChange={(e) => setTimeSlot(e.target.value)} 
-                    disabled={!roadmap}
-                    className="w-full p-4 pl-12 bg-white border border-[#E5E1D6] rounded-xl text-[#1a1a1a] font-medium text-lg focus:outline-none focus:ring-2 focus:ring-[#537D96] transition-all disabled:opacity-50"
-                    required
-                  />
-                  <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[#537D96]">
-                    schedule
-                  </span>
-                </div>
-              </div>
-            </div>
-            
+            <p className="text-xs text-[var(--color-muted)] mt-2">Unselected days will be excluded from your schedule.</p>
+          </div>
+          
+          <div className="pt-4 border-t border-[var(--color-hairline)]">
             <button
               onClick={handleGenerateSchedule}
               disabled={!roadmap || totalUnits === 0}
-              className="w-full py-4 rounded-xl bg-[#537D96] text-white font-bold text-lg hover:bg-[#436579] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md flex justify-center items-center gap-2"
+              className="w-full py-4 rounded-[var(--rounded-pill)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-medium text-lg hover:bg-[var(--color-primary-active)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex justify-center items-center gap-2"
             >
               <span className="material-symbols-outlined">auto_fix_high</span>
-              Generate My In-App Schedule
+              Generate Schedule
             </button>
-
-          </div>
-
-          {/* Overview & Actions */}
-          <div className="space-y-6">
-            <div className="bg-gradient-to-br from-[#537D96] to-[#3a5869] rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
-              <div className="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 rounded-full bg-white/10 blur-2xl"></div>
-              
-              <h3 className="text-lg font-medium text-white/90 mb-1">Your Plan</h3>
-              <p className="text-3xl font-bold mb-6">Overview</p>
-              
-              <div className="space-y-4 relative z-10">
-                <div className="flex items-start gap-3">
-                  <span className="material-symbols-outlined text-white/70 mt-0.5">book</span>
-                  <div>
-                    <p className="text-sm text-white/70">Course</p>
-                    <p className="font-medium line-clamp-1">{selectedCourse || 'None'}</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-start gap-3">
-                  <span className="material-symbols-outlined text-white/70 mt-0.5">bolt</span>
-                  <div>
-                    <p className="text-sm text-white/70">Pace</p>
-                    <p className="font-medium">{unitsPerDay} units / day</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-start gap-3">
-                  <span className="material-symbols-outlined text-white/70 mt-0.5">timer</span>
-                  <div>
-                    <p className="text-sm text-white/70">Timing</p>
-                    <p className="font-medium">{formatTime12Hour(timeSlot)}</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-start gap-3">
-                  <span className="material-symbols-outlined text-white/70 mt-0.5">date_range</span>
-                  <div>
-                    <p className="text-sm text-white/70">Duration</p>
-                    <p className="font-medium">
-                      {generatedSchedule ? `${generatedSchedule.length} Study Days` : 'Not generated'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {generatedSchedule && (
-                <div className="mt-8 pt-6 border-t border-white/20">
-                  <button
-                    onClick={handleAddToCalendar}
-                    className="w-full flex items-center justify-center gap-2 bg-white text-[#537D96] py-3 px-4 rounded-xl font-semibold hover:bg-neutral-100 transition-colors shadow-sm"
-                  >
-                    <span className="material-symbols-outlined text-[20px]">calendar_add_on</span>
-                    Sync Google Calendar
-                  </button>
-                </div>
-              )}
-            </div>
-            
-            <div className="bg-[#EAEAE5]/50 border border-[#E5E1D6] rounded-2xl p-5 text-sm text-neutral-600">
-              <div className="flex items-center gap-2 mb-2 font-semibold text-[#1a1a1a]">
-                <span className="material-symbols-outlined text-[#537D96]">lightbulb</span>
-                Pro Tip
-              </div>
-              <p>Sticking to your generated schedule increases completion rates by 73%. Your selected time fits best with a structured learning technique!</p>
-            </div>
           </div>
         </div>
 
         {/* Generated Timeline Display */}
         {generatedSchedule && (
-          <div className="mt-12 bg-white rounded-2xl p-6 shadow-sm border border-[#E5E1D6] animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex items-center justify-between mb-8 pb-4 border-b border-gray-100">
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 mt-12">
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--color-hairline)]">
               <div>
-                <h2 className="text-2xl font-bold text-[#1a1a1a] font-['Lexend']">Your Learning Timeline</h2>
-                <p className="text-neutral-500 mt-1">Starting tomorrow, scheduled for {formatTime12Hour(timeSlot)}</p>
+                <h2 className="text-2xl font-display text-[var(--color-ink)]">Your Learning Plan</h2>
+                <p className="text-[var(--color-body)] mt-1 text-sm">Starting tomorrow • {formatTime12Hour(timeSlot)}</p>
               </div>
-              <div className="bg-[#537D96]/10 text-[#537D96] px-4 py-2 rounded-lg font-medium text-sm">
-                End Date: {generatedSchedule[generatedSchedule.length - 1].date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-              </div>
+              <button
+                onClick={handleAddToCalendar}
+                className="flex items-center gap-2 bg-[var(--color-surface-card)] text-[var(--color-ink)] py-2.5 px-5 rounded-[var(--rounded-pill)] font-medium text-sm hover:bg-[var(--color-canvas-soft)] border border-[var(--color-hairline)] transition-all shadow-sm"
+              >
+                <span className="material-symbols-outlined text-[18px]">calendar_month</span>
+                Sync Calendar
+              </button>
             </div>
 
-            <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-gray-300 before:to-transparent">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {generatedSchedule.map((dayData, index) => (
-                <div key={index} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-                  <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-[#537D96] text-white shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
-                    <span className="text-sm font-bold">{index + 1}</span>
-                  </div>
-                  
-                  <div className="w-[calc(100%-4rem)] md:w-[calc(50%-3rem)] p-4 rounded-xl border border-[#E5E1D6] bg-white shadow-sm hover:shadow-md transition-shadow">
-                    <div className="flex items-center justify-between mb-3 border-b border-gray-50 pb-2">
-                      <span className="font-bold text-[#1a1a1a] text-sm">
-                        {dayData.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                <div key={index} className="bg-[var(--color-surface-card)] p-6 rounded-[var(--rounded-xl)] border border-[var(--color-hairline)] hover:shadow-sm transition-shadow shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col h-full">
+                  <div className="flex items-center justify-between mb-4 border-b border-[var(--color-hairline)] pb-4">
+                    <div className="flex flex-col">
+                      <span className="font-medium text-[var(--color-ink)] text-base">
+                        {dayData.date.toLocaleDateString('en-US', { weekday: 'long' })}
                       </span>
-                      <span className="text-xs font-medium text-[#537D96] bg-[#537D96]/10 px-2 py-1 rounded-md">
-                        Day {index + 1}
+                      <span className="text-xs text-[var(--color-muted)]">
+                        {dayData.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </span>
                     </div>
-                    
-                    <ul className="space-y-2">
-                      {dayData.topics.map((t, idx) => (
-                        <li key={idx} className="flex flex-col text-sm">
-                          <span className="font-medium text-neutral-800 line-clamp-1 flex items-start gap-1.5">
-                            <span className="text-[#537D96] mt-0.5 text-[14px] material-symbols-outlined">play_circle</span>
-                            {t.topicTitle}
-                          </span>
-                          <span className="text-xs text-neutral-400 pl-5 line-clamp-1">{t.moduleTitle}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <span className="text-xs font-semibold text-[var(--color-primary)] bg-[var(--color-primary-soft)] px-2.5 py-1 rounded-[var(--rounded-pill)]">
+                      Day {index + 1}
+                    </span>
                   </div>
+                  
+                  <ul className="space-y-4 flex-1">
+                    {dayData.topics.map((t, idx) => (
+                      <li key={idx} className="flex items-start gap-3">
+                        <span className="material-symbols-outlined text-[18px] text-[var(--color-accent)] shrink-0 mt-0.5">menu_book</span>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-medium text-[var(--color-ink)] leading-snug">{t.topicTitle}</span>
+                          <span className="text-xs text-[var(--color-muted)] mt-1 line-clamp-1">{t.moduleTitle}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ))}
             </div>

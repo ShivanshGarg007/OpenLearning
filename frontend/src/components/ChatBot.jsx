@@ -82,12 +82,24 @@ export default function ChatBot({ transcription, topicTitle }) {
     }
   };
 
+  const renderMarkdown = (text) => {
+    const parts = text.split(/(\*\*[^*]+\*\*)/g);
+    return parts.map((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={i}>{part.slice(2, -2)}</strong>;
+      }
+      return part.split('\n').map((line, j, arr) => (
+        <span key={`${i}-${j}`}>{line}{j < arr.length - 1 ? <br /> : null}</span>
+      ));
+    });
+  };
+
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm flex flex-col h-[500px]">
+    <div className="bg-[var(--color-surface-card)] flex flex-col h-full">
       {/* Header */}
       <div className="bg-gradient-to-r from-[#f4f0e4] to-[#e8e4d8] text-gray-800 p-4 border-b border-gray-200 flex items-center gap-3 shrink-0 rounded-t-xl">
-        <div className="bg-white p-2 rounded-full shadow-sm flex items-center justify-center">
-          <Bot size={20} className="text-[#44A194]" />
+        <div className="bg-[var(--color-surface-card)] p-2 rounded-[var(--rounded-pill)] shadow-sm flex items-center justify-center">
+          <Bot size={20} className="text-[var(--color-ink)]" />
         </div>
         <div>
           <h3 className="font-semibold text-sm" style={{ fontFamily: "'Lexend', sans-serif" }}>Topic Assistant</h3>
@@ -103,7 +115,7 @@ export default function ChatBot({ transcription, topicTitle }) {
             className={`flex items-start gap-3 ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             {message.type === 'bot' && (
-              <div className="bg-[#44A194] text-white p-2 rounded-full shrink-0 shadow-sm mt-1 flex items-center justify-center">
+              <div className="bg-[var(--color-surface-strong)] text-[var(--color-on-primary)] p-2 rounded-[var(--rounded-pill)] shrink-0 shadow-sm mt-1 flex items-center justify-center">
                 <Bot size={16} />
               </div>
             )}
@@ -111,17 +123,17 @@ export default function ChatBot({ transcription, topicTitle }) {
             <div
               className={`relative max-w-[85%] lg:max-w-[75%] px-4 py-3 text-sm leading-relaxed shadow-sm ${
                 message.type === 'user'
-                  ? 'bg-[#44A194] text-white rounded-2xl rounded-tr-sm'
+                  ? 'bg-[var(--color-surface-strong)] text-[var(--color-on-primary)] rounded-[var(--rounded-xl)] rounded-tr-sm'
                   : message.isError
-                  ? 'bg-red-50 text-red-800 border border-red-100 rounded-2xl rounded-tl-sm'
-                  : 'bg-white text-gray-700 border border-gray-100 rounded-2xl rounded-tl-sm'
+                  ? 'bg-red-50 text-red-800 border border-red-100 rounded-[var(--rounded-xl)] rounded-tl-sm'
+                  : 'bg-[var(--color-surface-card)] text-gray-700 border border-gray-100 rounded-[var(--rounded-xl)] rounded-tl-sm'
               }`}
             >
-              {message.text}
+              {renderMarkdown(message.text)}
             </div>
 
             {message.type === 'user' && (
-              <div className="bg-[#537D96] text-white p-2 rounded-full shrink-0 shadow-sm mt-1 flex items-center justify-center">
+              <div className="bg-[var(--color-primary)] text-[var(--color-on-primary)] p-2 rounded-[var(--rounded-pill)] shrink-0 shadow-sm mt-1 flex items-center justify-center">
                 <User size={16} />
               </div>
             )}
@@ -129,13 +141,13 @@ export default function ChatBot({ transcription, topicTitle }) {
         ))}
         {isLoading && (
           <div className="flex items-start gap-3 justify-start">
-            <div className="bg-[#44A194] text-white p-2 rounded-full shrink-0 shadow-sm mt-1 flex items-center justify-center">
+            <div className="bg-[var(--color-surface-strong)] text-[var(--color-on-primary)] p-2 rounded-[var(--rounded-pill)] shrink-0 shadow-sm mt-1 flex items-center justify-center">
               <Bot size={16} />
             </div>
-            <div className="bg-white text-gray-500 border border-gray-100 px-4 py-3 rounded-2xl rounded-tl-sm shadow-sm flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 bg-[#44A194] rounded-full animate-bounce"></span>
-              <span className="w-1.5 h-1.5 bg-[#44A194] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></span>
-              <span className="w-1.5 h-1.5 bg-[#44A194] rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></span>
+            <div className="bg-[var(--color-surface-card)] text-gray-500 border border-gray-100 px-4 py-3 rounded-[var(--rounded-xl)] rounded-tl-sm shadow-sm flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] animate-bounce"></span>
+              <span className="w-1.5 h-1.5 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] animate-bounce" style={{ animationDelay: '0.2s' }}></span>
+              <span className="w-1.5 h-1.5 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] animate-bounce" style={{ animationDelay: '0.4s' }}></span>
             </div>
           </div>
         )}
@@ -153,7 +165,7 @@ export default function ChatBot({ transcription, topicTitle }) {
       {/* Input Form */}
       <form
         onSubmit={handleSendMessage}
-        className="p-4 bg-white border-t border-gray-100 shrink-0 rounded-b-xl"
+        className="p-4 bg-[var(--color-surface-card)] border-t border-gray-100 shrink-0 rounded-b-xl"
       >
         <div className="relative flex items-center">
           <input
@@ -162,12 +174,12 @@ export default function ChatBot({ transcription, topicTitle }) {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask a question about this topic..."
             disabled={isLoading || !transcription}
-            className="w-full pl-5 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-full text-gray-700 placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#44A194] focus:bg-white focus:border-transparent disabled:opacity-50 transition-all shadow-inner"
+            className="w-full pl-5 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-[var(--rounded-pill)] text-gray-700 placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-strong)] focus:bg-[var(--color-surface-card)] focus:border-transparent disabled:opacity-50 transition-all shadow-inner"
           />
           <button
             type="submit"
             disabled={isLoading || !transcription || !input.trim()}
-            className="absolute right-2 bg-[#44A194] hover:bg-[#3b8c80] text-white p-2 rounded-full transition-colors disabled:opacity-50 disabled:hover:bg-[#44A194] shadow-sm flex items-center justify-center h-8 w-8"
+            className="absolute right-2 bg-[var(--color-surface-strong)] hover:bg-[#3b8c80] text-[var(--color-on-primary)] p-2 rounded-[var(--rounded-pill)] transition-colors disabled:opacity-50 disabled:hover:bg-[var(--color-surface-strong)] shadow-sm flex items-center justify-center h-8 w-8"
           >
             <Send size={14} className="ml-0.5" />
           </button>

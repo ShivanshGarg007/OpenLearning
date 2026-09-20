@@ -50,10 +50,11 @@ Return a practical, industry-focused roadmap in strict structured format.
 Rules:
 1) Output 4-6 modules.
 2) Each module should contain 3-6 topics.
-3) Topic descriptions must be concise and clear.
+3) Topic descriptions must be extremely in-depth, detailed, and comprehensive (at least 3-4 paragraphs explaining the theoretical concepts, practical applications, and why it is important), not vague summaries.
 4) Set bonus_content=true only for AI-added bridge topics.
 5) Every topic must include a youtube_search_query optimized for free tutorials.
-6) Keep module ordering progressive from fundamentals to advanced practice.""",
+6) Keep module ordering progressive from fundamentals to advanced practice.
+7) For EVERY topic, write a rich, detailed transcription field (minimum 150 words) — this is a thorough lecture-style summary of the core concepts, key terms, and what a learner will understand after studying this topic. Never leave transcription empty.""",
         ),
         ("human", "Create a complete learning roadmap for: {topic}"),
     ])

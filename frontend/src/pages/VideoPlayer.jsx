@@ -78,10 +78,9 @@ export default function VideoPlayer() {
   };
 
   const tabs = [
-    { id: 'content', label: '📝 Notes' },
-    { id: 'resources', label: '🔗 Resources' },
-    { id: 'chat', label: '💬 Chat' },
-    { id: 'quiz', label: '❓ Quiz' },
+    { id: 'content', label: 'Content' },
+    { id: 'chat', label: 'AI Chat' },
+    { id: 'quiz', label: 'Quiz' },
   ];
 
   const buildResources = () => {
@@ -100,78 +99,127 @@ export default function VideoPlayer() {
 
   if (!topic && refreshTick === 0) {
     return (
-      <div className="p-8 max-w-5xl mx-auto space-y-6 animate-pulse">
-        <div className="w-full aspect-video bg-gray-200 rounded-xl"></div>
-        <div className="h-10 w-3/4 bg-gray-200 rounded"></div>
-        <div className="h-32 bg-gray-200 rounded"></div>
+      <div className="redesign-root font-body bg-[var(--color-canvas)] min-h-screen flex flex-col h-screen overflow-hidden animate-pulse">
+        <header className="h-16 bg-[var(--color-surface-card)] border-b border-[var(--color-hairline)] flex items-center px-6 z-20 shrink-0 gap-4">
+          <div className="h-6 bg-[var(--color-surface-strong)] rounded w-1/4"></div>
+          <div className="ml-auto h-8 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] w-24"></div>
+        </header>
+        <main className="flex-1 overflow-hidden p-4 lg:p-6 flex flex-col lg:flex-row gap-6">
+          <div className="flex-1 lg:w-[65%] flex flex-col gap-6">
+            <div className="w-full aspect-video bg-[var(--color-surface-strong)] rounded-[var(--rounded-xl)]"></div>
+            <div className="bg-[var(--color-surface-card)] p-6 rounded-[var(--rounded-xl)] h-32 border border-[var(--color-hairline)] flex flex-col justify-between">
+               <div className="h-4 bg-[var(--color-surface-strong)] rounded w-24"></div>
+               <div className="flex gap-3">
+                 <div className="h-10 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] w-24"></div>
+                 <div className="h-10 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] w-32"></div>
+                 <div className="h-10 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] w-24"></div>
+               </div>
+            </div>
+          </div>
+          <div className="lg:w-[35%] flex flex-col h-full bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] border border-[var(--color-hairline)]">
+             <div className="flex p-3 gap-2 border-b border-[var(--color-hairline)] bg-[var(--color-canvas-soft)] rounded-t-[var(--rounded-xl)]">
+                <div className="h-8 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] w-20"></div>
+                <div className="h-8 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] w-20"></div>
+                <div className="h-8 bg-[var(--color-surface-strong)] rounded-[var(--rounded-pill)] w-20"></div>
+             </div>
+             <div className="p-5 space-y-4">
+                <div className="h-6 bg-[var(--color-surface-strong)] rounded w-1/3 mb-4"></div>
+                <div className="h-4 bg-[var(--color-surface-strong)] rounded w-full"></div>
+                <div className="h-4 bg-[var(--color-surface-strong)] rounded w-5/6"></div>
+                <div className="h-4 bg-[var(--color-surface-strong)] rounded w-4/6"></div>
+             </div>
+          </div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="bg-[#F4F0E4] min-h-screen flex flex-col h-screen overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
-      <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 z-20 shrink-0 shadow-sm">
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-[#44A194]">school</span>
-          <span className="text-sm font-bold tracking-wider text-[#1a1a1a] uppercase" style={{ fontFamily: "'Lexend', sans-serif" }}>Open Learning OS</span>
+    <div className="redesign-root font-body bg-[var(--color-canvas)] min-h-screen flex flex-col h-screen overflow-hidden text-[var(--color-ink)]">
+      <header className="h-16 bg-[var(--color-surface-card)] border-b border-[var(--color-hairline)] flex items-center px-6 z-20 shrink-0 gap-4">
+        <div className="text-[18px] font-medium text-[var(--color-ink)] truncate flex-1">
+          {topic?.title || 'Loading topic...'}
         </div>
-        <div className="text-xs text-gray-500">Lesson {Math.min(current.currentIndex + 1, current.totalTopics)} of {current.totalTopics || 0}</div>
+        <div className="text-sm font-medium text-[var(--color-body)] bg-[var(--color-surface-strong)] px-3 py-1 rounded-[var(--rounded-pill)] shrink-0">
+          Lesson {Math.min(current.currentIndex + 1, current.totalTopics)} of {current.totalTopics || 0}
+        </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto p-6 md:p-8">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <div className="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-2xl">
-            {embedUrl ? (
-              <iframe className="w-full h-full" src={embedUrl} title={topic?.title || 'Video'} allowFullScreen />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-white/80 text-sm">Video not available for this topic yet.</div>
-            )}
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-gray-200">
-            <h1 className="text-2xl font-bold text-[#1a1a1a] mb-2">{topic?.title || 'No active topic'}</h1>
-            <p className="text-gray-700 leading-relaxed mb-6 whitespace-pre-wrap">{topic?.description || 'No description provided.'}</p>
-
-            <div className="flex items-center justify-between gap-4">
-              <div className="text-sm text-gray-500">{topic?.module_title || ''}</div>
-              <div className="flex gap-2">
-                <button onClick={onPreviousVideo} disabled={current.currentIndex <= 0 || isNavigating} className="px-4 py-2 rounded-lg border hover:bg-gray-50 text-sm font-medium disabled:opacity-50">Previous</button>
-                <button onClick={onMarkComplete} disabled={!topic || isMarking} className="px-4 py-2 rounded-lg bg-[#537D96] text-white hover:bg-[#426478] text-sm font-medium disabled:opacity-50">{isMarking ? 'Saving...' : 'Mark Complete'}</button>
-                <button onClick={onNextVideo} disabled={current.currentIndex >= current.totalTopics - 1 || isNavigating} className="px-4 py-2 rounded-lg border hover:bg-gray-50 text-sm font-medium disabled:opacity-50">Next</button>
-              </div>
+      <main className="flex-1 overflow-hidden p-4 lg:p-6 flex flex-col lg:flex-row gap-6">
+        <div className="flex-1 lg:w-[65%] flex flex-col min-h-0 space-y-6 overflow-y-auto pr-2 pb-12">
+            <div className="w-full aspect-video bg-black rounded-[var(--rounded-xl)] overflow-hidden shadow-sm shrink-0 border border-[var(--color-hairline)]">
+              {embedUrl ? (
+                <iframe className="w-full h-full" src={embedUrl} title={topic?.title || 'Video'} allowFullScreen />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-white/80 text-sm">Video not available for this topic yet.</div>
+              )}
             </div>
-          </div>
 
-          {topic && (
-            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-              <div className="flex border-b overflow-x-auto">
+            <div className="bg-[var(--color-surface-card)] p-6 rounded-[var(--rounded-xl)] border border-[var(--color-hairline)] shadow-sm shrink-0">
+                <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div className="text-sm font-medium text-[var(--color-muted)] uppercase tracking-wide">{topic?.module_title || 'Module'}</div>
+                </div>
+                
+                <div className="flex flex-wrap items-center gap-3">
+                    <button onClick={onPreviousVideo} disabled={current.currentIndex <= 0 || isNavigating} className="px-5 py-2.5 rounded-[var(--rounded-pill)] border border-[var(--color-hairline-strong)] bg-white hover:bg-[var(--color-canvas-soft)] text-sm font-medium disabled:opacity-50 transition-colors text-[var(--color-ink)]">
+                        &larr; Previous
+                    </button>
+                    <button onClick={onMarkComplete} disabled={!topic || isMarking} className="px-6 py-2.5 rounded-[var(--rounded-pill)] bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-active)] text-sm font-medium disabled:opacity-50 transition-colors flex-1 sm:flex-none text-center">
+                        {isMarking ? 'Saving...' : 'Mark Complete'}
+                    </button>
+                    <button onClick={onNextVideo} disabled={current.currentIndex >= current.totalTopics - 1 || isNavigating} className="px-5 py-2.5 rounded-[var(--rounded-pill)] border border-[var(--color-hairline-strong)] bg-white hover:bg-[var(--color-canvas-soft)] text-sm font-medium disabled:opacity-50 transition-colors text-[var(--color-ink)]">
+                        Next &rarr;
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div className="lg:w-[35%] flex flex-col min-h-0 h-full bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] border border-[var(--color-hairline)] shadow-sm">
+            <div className="flex p-3 gap-2 border-b border-[var(--color-hairline)] shrink-0 bg-[var(--color-canvas-soft)] rounded-t-[var(--rounded-xl)] overflow-x-auto hide-scrollbar">
                 {tabs.map(t => (
-                  <button key={t.id} onClick={() => setActiveTab(t.id)} className={`px-6 py-3 text-sm font-medium whitespace-nowrap ${activeTab === t.id ? 'text-[#44A194] border-b-2 border-[#44A194]' : 'text-gray-600 hover:bg-gray-50'}`}>
+                  <button key={t.id} onClick={() => setActiveTab(t.id)} className={`px-4 py-2 text-sm font-medium rounded-[var(--rounded-pill)] whitespace-nowrap transition-colors ${activeTab === t.id ? 'bg-white text-[var(--color-ink)] shadow-sm border border-[var(--color-hairline)]' : 'text-[var(--color-body)] hover:bg-[var(--color-surface-strong)]'}`}>
                     {t.label}
                   </button>
                 ))}
-              </div>
-
-              <div className="p-6">
-                {activeTab === 'content' && (
-                  <div className="bg-gray-50 p-4 rounded-lg border">
-                    <p className="text-sm text-gray-700 whitespace-pre-wrap">{topic.transcription || 'No transcription available. Relying on description.'}</p>
-                  </div>
-                )}
-                {activeTab === 'resources' && (
-                  <div className="flex flex-wrap gap-2">
-                    {buildResources().map(r => (
-                      <a key={r.label} href={r.url} target="_blank" rel="noreferrer" className="px-3 py-1.5 text-sm rounded-full border bg-white hover:bg-gray-50 text-gray-700 transition-colors">
-                        {r.label}
-                      </a>
-                    ))}
-                  </div>
-                )}
-                {activeTab === 'chat' && <ChatBot transcription={topic.transcription || topic.description} topicTitle={topic.title} />}
-                {activeTab === 'quiz' && <QuizGenerator transcription={topic.transcription || topic.description} topicTitle={topic.title} />}
-              </div>
             </div>
-          )}
+
+            {activeTab === 'content' && (
+              <div className="flex-1 overflow-y-auto p-5 space-y-6">
+                <div>
+                    <h3 className="text-lg font-medium text-[var(--color-ink)] mb-3">Topic Details</h3>
+                    <p className="text-sm text-[var(--color-body)] leading-relaxed whitespace-pre-wrap">{topic?.description || 'No description provided.'}</p>
+                </div>
+                
+                <div>
+                    <h4 className="text-sm font-semibold text-[var(--color-ink)] mb-3">External Resources</h4>
+                    <div className="flex flex-wrap gap-2">
+                        {buildResources().map(r => (
+                            <a key={r.label} href={r.url} target="_blank" rel="noreferrer" className="px-3 py-1.5 text-xs font-medium rounded-[var(--rounded-pill)] border border-[var(--color-hairline-strong)] bg-white hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] text-[var(--color-body)] transition-colors">
+                            {r.label}
+                            </a>
+                        ))}
+                    </div>
+                </div>
+
+                <div>
+                    <h4 className="text-sm font-semibold text-[var(--color-ink)] mb-3">Transcription</h4>
+                    <div className="bg-[var(--color-canvas-soft)] p-4 rounded-[var(--rounded-lg)] border border-[var(--color-hairline)]">
+                        <p className="text-sm text-[var(--color-body)] whitespace-pre-wrap">{topic?.transcription || 'No transcription available. Relying on description.'}</p>
+                    </div>
+                </div>
+              </div>
+            )}
+            {activeTab === 'chat' && (
+                <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                    <ChatBot transcription={topic?.transcription || topic?.description} topicTitle={topic?.title} />
+                </div>
+            )}
+            {activeTab === 'quiz' && (
+                <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                    <QuizGenerator transcription={topic?.transcription || topic?.description} topicTitle={topic?.title} />
+                </div>
+            )}
+
         </div>
       </main>
     </div>

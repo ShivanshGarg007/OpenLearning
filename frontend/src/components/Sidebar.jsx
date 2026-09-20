@@ -42,11 +42,12 @@ export default function Sidebar() {
   ];
 
   const navItems = [
-    { label: 'Dashboard', icon: 'space_dashboard', path: '/dashboard', filled: true },
-    { label: 'Roadmap', icon: 'map', path: '/roadmap', filled: false },
-    { label: 'Community', icon: 'forum', path: '/community', filled: false },
-    { label: 'Quiz', icon: 'quiz', path: '/mcq', filled: false },
-    { label: 'Schedule', icon: 'calendar_month', path: '/schedule', filled: false },
+    { label: 'Dashboard', icon: 'space_dashboard', path: '/dashboard' },
+    { label: 'Roadmap', icon: 'map', path: '/roadmap' },
+    { label: 'Video Player', icon: 'play_circle', path: '/video-player' },
+    { label: 'Community', icon: 'forum', path: '/community' },
+    { label: 'Quiz', icon: 'quiz', path: '/mcq' },
+    { label: 'Schedule', icon: 'calendar_month', path: '/schedule' },
   ];
 
   const isActive = (path) => location.pathname === path;
@@ -63,83 +64,91 @@ export default function Sidebar() {
 
   return (
     <>
-      <aside className="w-[280px] h-screen border-r border-[#E5E1D6] bg-[#FDFBF7] flex flex-col shrink-0 relative">
-        <div className="flex-1 flex flex-col pt-8 px-6 pb-6 overflow-y-auto">
+      <aside className="w-[260px] h-screen shrink-0 border-r border-[#E5E1D6] bg-[#F4F0E4] flex flex-col relative z-20">
+        <div className="flex-1 flex flex-col pt-8 px-4 pb-6 overflow-y-auto">
           {/* Header */}
-          <div className="flex items-center gap-2 mb-10 pl-2">
-            <span className="material-symbols-outlined text-[#537D96]" style={{ fontVariationSettings: "'FILL' 1" }}>
+          <div className="flex items-center gap-2 mb-10 px-2">
+            <span className="material-symbols-outlined text-[#1a1a1a]" style={{ fontVariationSettings: "'FILL' 1" }}>
               school
             </span>
-            <span className="text-xs font-bold tracking-[0.2em] text-[#1a1a1a] uppercase" style={{ fontFamily: "'Lexend', sans-serif" }}>
+            <span className="text-[11px] font-medium tracking-widest text-[#1a1a1a] uppercase font-body">
               Open Learning OS
             </span>
           </div>
 
           {/* Nav Items */}
           <nav className="space-y-1">
-            {navItems.map((item) => (
-              <button
-                key={item.path}
-                onClick={() => navigate(item.path)}
-                className={`
-                  w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all group text-left
-                  ${isActive(item.path)
-                    ? 'bg-white shadow-sm text-[#537D96] font-medium border-l-4 border-[#537D96]'
-                    : 'text-neutral-500 hover:text-[#1a1a1a] hover:bg-white/50'
-                  }
-                `}
-              >
-                <span
-                  className={`material-symbols-outlined ${!isActive(item.path) ? 'group-hover:scale-110' : ''} transition-transform`}
-                  style={isActive(item.path) && item.filled ? { fontVariationSettings: "'FILL' 1" } : {}}
+            {navItems.map((item) => {
+              const active = isActive(item.path);
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  className={`
+                    w-full flex items-center gap-3 px-3 py-2.5 transition-all group text-left relative font-body
+                    ${active
+                      ? 'bg-[#FFFFFF] shadow-sm text-[#537D96] rounded-[12px] border border-[#E5E1D6]'
+                      : 'text-[#525252] hover:text-[#1a1a1a] hover:bg-[#EDEAE3] rounded-[12px] border border-transparent'
+                    }
+                  `}
                 >
-                  {item.icon}
-                </span>
-                <span className="text-sm">{item.label}</span>
-              </button>
-            ))}
+                  {active && (
+                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-[#537D96] rounded-r-full" />
+                  )}
+                  <span
+                    className={`material-symbols-outlined text-[20px] ${!active ? 'group-hover:scale-110' : ''} transition-transform`}
+                    style={active ? { fontVariationSettings: "'FILL' 1" } : {}}
+                  >
+                    {item.icon}
+                  </span>
+                  <span className="text-sm font-medium">{item.label}</span>
+                </button>
+              );
+            })}
           </nav>
+          
+          <div className="flex-1"></div>
 
-          {/* Voice Tutor button */}
-          <button
-            onClick={() => setShowVoiceTutor(true)}
-            className="mt-3 w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-left text-[#44A194] hover:bg-white/60 border border-[#44A194]/25 hover:border-[#44A194]/50 group"
-          >
-            <span className="material-symbols-outlined group-hover:scale-110 transition-transform">mic</span>
-            <span className="text-sm font-medium">Voice Tutor</span>
-            <span className="ml-auto text-[10px] bg-[#44A194]/10 text-[#44A194] px-1.5 py-0.5 rounded-full font-semibold">AI</span>
-          </button>
+          {/* Spacer then Voice Tutor button */}
+          <div className="mt-8 mb-4">
+            <button
+              onClick={() => setShowVoiceTutor(true)}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-full transition-all text-left text-[#44A194] bg-[#44A194]/5 hover:bg-[#44A194]/10 border border-[#44A194]/30 group font-body"
+            >
+              <span className="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform">mic</span>
+              <span className="text-sm font-medium">Voice Tutor</span>
+              <span className="ml-auto text-[10px] font-bold bg-[#44A194]/20 text-[#44A194] px-2 py-0.5 rounded-full uppercase tracking-wider">AI</span>
+            </button>
+          </div>
         </div>
 
         {/* Profile */}
-        <div className="p-6 border-t border-[#E5E1D6]">
-          <div className="flex items-center justify-between p-3 rounded-xl hover:bg-white/50 transition-colors">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-[#537D96]/10 flex items-center justify-center text-[#537D96] font-bold text-sm">
+        <div className="p-4 border-t border-[#E5E1D6]">
+          <div className="flex items-center justify-between px-2 py-2 rounded-xl hover:bg-[#EDEAE3] transition-colors font-body">
+            <div className="flex items-center gap-3 overflow-hidden">
+              <div className="w-9 h-9 rounded-full bg-[#537D96]/15 flex items-center justify-center text-[#537D96] font-semibold text-sm shrink-0">
                 {user.initials}
               </div>
-              <div>
-                <p className="text-sm font-medium text-[#1a1a1a]">{user.name}</p>
-                <p className="text-xs text-neutral-500">{user.email}</p>
+              <div className="overflow-hidden">
+                <p className="text-sm font-medium text-[#1a1a1a] truncate">{user.name}</p>
+                <p className="text-xs text-[#525252] truncate">{user.email}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={async () => {
-                  const { supabase } = await import('@/lib/supabaseClient');
-                  if (supabase) {
-                    await supabase.auth.signOut();
-                  }
-                  localStorage.removeItem('token');
-                  localStorage.removeItem('user');
-                  navigate('/signin');
-                }}
-                className="text-neutral-400 hover:text-[#537D96] transition-colors p-1"
-                title="Logout"
-              >
-                <span className="material-symbols-outlined text-[20px]">logout</span>
-              </button>
-            </div>
+            <button
+              onClick={async () => {
+                const { supabase } = await import('@/lib/supabaseClient');
+                if (supabase) {
+                  await supabase.auth.signOut();
+                }
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                navigate('/signin');
+              }}
+              className="text-[#525252] hover:text-[#1a1a1a] transition-colors p-1 shrink-0"
+              title="Logout"
+            >
+              <span className="material-symbols-outlined text-[20px]">logout</span>
+            </button>
           </div>
         </div>
       </aside>

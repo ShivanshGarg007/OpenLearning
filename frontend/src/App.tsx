@@ -1,3 +1,4 @@
+import "./redesign.css"
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom'
 import { ReactNode, useEffect } from 'react'
 import { supabase } from '@/lib/supabaseClient'
@@ -67,6 +68,18 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+function RedesignLayout() {
+  return (
+    <div className="redesign-root w-full h-screen overflow-hidden relative flex flex-col">
+      <div className="orb-bg gradient-orb-mint w-[600px] h-[600px] -top-[300px] -left-[300px]"></div>
+      <div className="orb-bg gradient-orb-peach w-[800px] h-[800px] -bottom-[400px] -right-[200px] opacity-20"></div>
+      <div className="relative z-10 flex-1 w-full h-full">
+        <Outlet />
+      </div>
+    </div>
+  )
+}
+
 function App() {
   return (
     <Router>
@@ -82,31 +95,35 @@ function App() {
             </div>
           }
         />
-        <Route path="/signup" element={<SignUp />} />
-        <Route path="/signin" element={<SignIn />} />
+        
+        {/* Redesign Layout Wrapper for all non-landing routes */}
+        <Route element={<RedesignLayout />}>
+          <Route path="/signup" element={<SignUp />} />
+          <Route path="/signin" element={<SignIn />} />
 
-        {/* Onboarding flow — protected, no sidebar */}
-        <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
-          <Route path="/learning-speed" element={<LearningSpeed />} />
-          <Route path="/choose-path" element={<ChoosePath />} />
-          <Route path="/topic-name" element={<TopicName />} />
-          <Route path="/generating-progress" element={<GeneratingProgress />} />
-        </Route>
+          {/* Onboarding flow — protected, no sidebar */}
+          <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
+            <Route path="/learning-speed" element={<LearningSpeed />} />
+            <Route path="/choose-path" element={<ChoosePath />} />
+            <Route path="/topic-name" element={<TopicName />} />
+            <Route path="/generating-progress" element={<GeneratingProgress />} />
+          </Route>
 
-        {/* App pages — protected, with persistent sidebar via MainLayout */}
-        <Route
-          element={
-            <ProtectedRoute>
-              <MainLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/community" element={<CommunityChat />} />
-          <Route path="/mcq" element={<Mcq />} />
-          <Route path="/roadmap" element={<Roadmap />} />
-          <Route path="/video-player" element={<VideoPlayer />} />
-          <Route path="/schedule" element={<Schedule />} />
+          {/* App pages — protected, with persistent sidebar via MainLayout */}
+          <Route
+            element={
+              <ProtectedRoute>
+                <MainLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/community" element={<CommunityChat />} />
+            <Route path="/mcq" element={<Mcq />} />
+            <Route path="/roadmap" element={<Roadmap />} />
+            <Route path="/video-player" element={<VideoPlayer />} />
+            <Route path="/schedule" element={<Schedule />} />
+          </Route>
         </Route>
       </Routes>
     </Router>
