@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { RefreshCw, CheckCircle, XCircle, AlertCircle, Loader } from 'lucide-react';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
@@ -11,13 +11,23 @@ export default function QuizGenerator({ transcription, topicTitle }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [quizCompleted, setQuizCompleted] = useState(false);
+  const requestControllerRef = useRef(null);
 
   // Load questions on component mount or when requested
-  const loadQuestions = async () => {
+  const loadQuestions = useCallback(async () => {
     if (!transcription || !topicTitle) {
       setError('Topic and transcription data are required');
       return;
     }
+
+    requestControllerRef.current?.abort();
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 60000);
 
     setIsLoading(true);
     setError('');
@@ -33,17 +43,24 @@ export default function QuizGenerator({ transcription, topicTitle }) {
         headers: {
           'Content-Type': 'application/json',
         },
+        signal: controller.signal,
         body: JSON.stringify({
           transcription,
           topicTitle,
         }),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to generate quiz questions');
+      const responseText = await response.text();
+      let data;
+      try {
+        data = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        throw new Error(`Quiz service returned an invalid response (${response.status})`);
       }
 
-      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || `Quiz generation failed (${response.status})`);
+      }
 
       if (!data.questions || data.questions.length === 0) {
         throw new Error('No questions were generated');
@@ -51,16 +68,25 @@ export default function QuizGenerator({ transcription, topicTitle }) {
 
       setQuestions(data.questions);
     } catch (err) {
+      if (err.name === 'AbortError') {
+        if (timedOut) setError('Quiz generation timed out. Please try again.');
+        return;
+      }
       console.error('Quiz generation error:', err);
-      setError('Failed to generate quiz questions. Please try again.');
+      setError(err.message || 'Failed to generate quiz questions. Please try again.');
     } finally {
-      setIsLoading(false);
+      window.clearTimeout(timeoutId);
+      if (requestControllerRef.current === controller) {
+        requestControllerRef.current = null;
+        setIsLoading(false);
+      }
     }
-  };
+  }, [topicTitle, transcription]);
 
   useEffect(() => {
     loadQuestions();
-  }, [transcription, topicTitle]);
+    return () => requestControllerRef.current?.abort();
+  }, [loadQuestions]);
 
   const currentQuestion = questions[currentQuestionIndex];
   const isAnswered = selectedAnswers[currentQuestionIndex] !== undefined;
@@ -107,7 +133,7 @@ export default function QuizGenerator({ transcription, topicTitle }) {
 
   if (isLoading) {
     return (
-      <div className="bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] border border-gray-200 shadow-lg p-8 flex flex-col items-center justify-center min-h-96">
+      <div className="bg-[var(--color-surface-card)] flex-1 min-h-0 p-8 flex flex-col items-center justify-center overflow-hidden">
         <Loader size={40} className="text-[var(--color-ink)] animate-spin mb-4" />
         <p className="text-gray-600">Generating academic questions...</p>
       </div>
@@ -116,7 +142,7 @@ export default function QuizGenerator({ transcription, topicTitle }) {
 
   if (error) {
     return (
-      <div className="bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] border border-gray-200 shadow-lg p-6">
+      <div className="bg-[var(--color-surface-card)] flex-1 min-h-0 p-6 flex flex-col justify-center overflow-hidden">
         <div className="flex items-center gap-3 text-red-700 mb-4">
           <AlertCircle size={24} />
           <div>
@@ -139,7 +165,7 @@ export default function QuizGenerator({ transcription, topicTitle }) {
     const percentage = ((score / questions.length) * 100).toFixed(0);
 
     return (
-      <div className="bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] border border-gray-200 shadow-lg p-8">
+      <div className="bg-[var(--color-surface-card)] flex-1 min-h-0 p-6 flex flex-col overflow-hidden">
         <div className="text-center mb-6">
           <h2 className="text-2xl font-bold text-[var(--color-ink)] mb-2">Quiz Completed!</h2>
           <div className="text-5xl font-bold text-[var(--color-ink)] mb-2">{percentage}%</div>
@@ -193,7 +219,7 @@ export default function QuizGenerator({ transcription, topicTitle }) {
 
   if (questions.length === 0) {
     return (
-      <div className="bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] border border-gray-200 shadow-lg p-8 text-center">
+      <div className="bg-[var(--color-surface-card)] flex-1 min-h-0 p-8 flex items-center justify-center text-center overflow-hidden">
         <p className="text-gray-600">No questions loaded</p>
       </div>
     );
@@ -202,23 +228,25 @@ export default function QuizGenerator({ transcription, topicTitle }) {
   return (
     <div className="bg-[var(--color-surface-card)] flex flex-col h-full overflow-hidden">
       {/* Quiz Header */}
-      <div className="bg-gradient-to-r from-[var(--color-surface-strong)] to-[#2fa87e] text-[var(--color-on-primary)] p-6 shrink-0">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-bold text-lg">Quiz: {topicTitle}</h3>
-          <span className="text-sm opacity-90">
+      <div className="bg-gradient-to-br from-[#65b397] to-[#44a194] text-[var(--color-on-primary)] px-5 py-5 shrink-0 shadow-sm">
+        <div className="flex items-start justify-between gap-4 mb-4">
+          <h3 className="min-w-0 flex-1 font-bold text-[17px] leading-6 tracking-[-0.01em]">
+            Quiz: {topicTitle}
+          </h3>
+          <span className="shrink-0 text-right text-xs font-semibold leading-5 opacity-95 whitespace-nowrap">
             Question {currentQuestionIndex + 1} of {questions.length}
           </span>
         </div>
-        <div className="w-full bg-[var(--color-surface-card)]/20 rounded-[var(--rounded-pill)] h-2">
+        <div className="w-full bg-white/25 rounded-[var(--rounded-pill)] h-2 overflow-hidden">
           <div
-            className="bg-[var(--color-surface-card)] rounded-[var(--rounded-pill)] h-2 transition-all"
+            className="bg-white rounded-[var(--rounded-pill)] h-2 transition-all shadow-sm"
             style={{ width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }}
           ></div>
         </div>
       </div>
 
       {/* Question Content */}
-      <div className="p-6 flex-1 overflow-y-auto">
+      <div className="p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <h4 className="text-base font-semibold text-[var(--color-ink)] mb-4">{currentQuestion?.question}</h4>
 
         {/* Options */}
@@ -300,28 +328,29 @@ export default function QuizGenerator({ transcription, topicTitle }) {
       </div>
 
       {/* Navigation Buttons */}
-      <div className="bg-gray-50 border-t border-gray-200 p-6 flex gap-3">
+      <div className="bg-gray-50 border-t border-gray-200 p-3 grid grid-cols-3 gap-2 shrink-0 sticky bottom-0 z-10">
         <button
           onClick={handlePreviousQuestion}
           disabled={currentQuestionIndex === 0}
-          className="px-4 py-2 border border-gray-300 text-gray-700 rounded-[var(--rounded-lg)] hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="min-w-0 min-h-11 px-2 py-2 border border-gray-300 text-gray-700 rounded-[var(--rounded-lg)] hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-medium whitespace-nowrap"
         >
-          Previous
+          <span className="block truncate">Previous</span>
         </button>
         <button
           onClick={loadQuestions}
-          className="flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 rounded-[var(--rounded-lg)] hover:bg-gray-100 transition-colors"
+          className="min-w-0 min-h-11 px-2 py-2 border border-gray-300 text-gray-700 rounded-[var(--rounded-lg)] hover:bg-gray-100 transition-colors text-xs sm:text-sm font-medium whitespace-nowrap"
         >
-          <RefreshCw size={16} />
-          New Quiz
+          <span className="flex items-center justify-center gap-1.5 truncate">
+            <RefreshCw size={15} className="shrink-0" />
+            <span className="truncate">New Quiz</span>
+          </span>
         </button>
-        <div className="flex-1"></div>
         <button
           onClick={handleNextQuestion}
           disabled={!isAnswered}
-          className="px-4 py-2 bg-[var(--color-surface-strong)] hover:bg-[#2fa87e] text-[var(--color-on-primary)] rounded-[var(--rounded-lg)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+          className="min-w-0 min-h-11 px-2 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary-active)] text-[var(--color-on-primary)] rounded-[var(--rounded-lg)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-xs sm:text-sm whitespace-nowrap shadow-sm"
         >
-          {currentQuestionIndex === questions.length - 1 ? 'Finish' : 'Next'}
+          <span className="block truncate">{currentQuestionIndex === questions.length - 1 ? 'Finish' : 'Next'} <span aria-hidden="true">-&gt;</span></span>
         </button>
       </div>
     </div>

@@ -36,6 +36,13 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY);
 const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+const quizModel = genAI.getGenerativeModel({
+    model: 'gemini-2.5-flash',
+    generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.4,
+    },
+});
 
 // --- ROUTES ---
 
@@ -159,18 +166,42 @@ ${transcription}
 
 Now generate exactly 5 academic multiple choice questions. Return ONLY valid JSON in the format specified above. Do not include any other text.`;
 
-        const result = await model.generateContent(fullPrompt);
+        const result = await quizModel.generateContent(fullPrompt);
         const responseText = result.response.text();
-        
-        // Extract JSON from response
-        const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) {
-            console.error('Failed to extract JSON. Response:', responseText);
-            return res.status(500).json({ error: 'Failed to generate valid questions' });
+
+        let quizData;
+        try {
+            const jsonText = responseText.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+            quizData = JSON.parse(jsonText);
+        } catch (parseError) {
+            console.error('Invalid quiz JSON from Gemini:', parseError.message);
+            return res.status(502).json({ error: 'The AI returned an invalid quiz. Please try again.' });
         }
 
-        const quizData = JSON.parse(jsonMatch[0]);
-        res.status(200).json(quizData);
+        const questions = Array.isArray(quizData.questions)
+            ? quizData.questions
+                .filter(question => (
+                    question &&
+                    typeof question.question === 'string' &&
+                    Array.isArray(question.options) &&
+                    question.options.length === 4 &&
+                    ['A', 'B', 'C', 'D'].includes(String(question.correctAnswer).toUpperCase())
+                ))
+                .slice(0, 5)
+                .map((question, index) => ({
+                    id: question.id || index + 1,
+                    question: question.question.trim(),
+                    options: question.options.map(option => String(option).trim()),
+                    correctAnswer: String(question.correctAnswer).toUpperCase(),
+                    explanation: String(question.explanation || 'Review the topic content for the reasoning behind this answer.').trim(),
+                }))
+            : [];
+
+        if (questions.length === 0) {
+            return res.status(502).json({ error: 'The AI returned no usable quiz questions. Please try again.' });
+        }
+
+        res.status(200).json({ questions });
     } catch (error) {
         console.error('Quiz generation error:', error);
         res.status(500).json({ error: 'Failed to generate quiz questions' });

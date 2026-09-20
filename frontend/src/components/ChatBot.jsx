@@ -15,10 +15,14 @@ export default function ChatBot({ transcription, topicTitle }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const messageIdRef = useRef(2);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
   };
 
   useEffect(() => {
@@ -95,7 +99,7 @@ export default function ChatBot({ transcription, topicTitle }) {
   };
 
   return (
-    <div className="bg-[var(--color-surface-card)] flex flex-col h-full">
+    <div className="bg-[var(--color-surface-card)] flex flex-col h-full min-h-0 min-w-0 overflow-hidden">
       {/* Header */}
       <div className="bg-gradient-to-r from-[#f4f0e4] to-[#e8e4d8] text-gray-800 p-4 border-b border-gray-200 flex items-center gap-3 shrink-0 rounded-t-xl">
         <div className="bg-[var(--color-surface-card)] p-2 rounded-[var(--rounded-pill)] shadow-sm flex items-center justify-center">
@@ -108,7 +112,7 @@ export default function ChatBot({ transcription, topicTitle }) {
       </div>
 
       {/* Messages Container */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-6 bg-[#faf9f6]">
+      <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-6 bg-[#faf9f6] overscroll-contain">
         {messages.map((message) => (
           <div
             key={message.id}

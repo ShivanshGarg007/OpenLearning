@@ -65,7 +65,7 @@ export default function Sidebar() {
   return (
     <>
       <aside className="w-[260px] h-screen shrink-0 border-r border-[#E5E1D6] bg-[#F4F0E4] flex flex-col relative z-20">
-        <div className="flex-1 flex flex-col pt-8 px-4 pb-6 overflow-y-auto">
+        <div className="flex-1 flex flex-col pt-8 px-4 pb-4 overflow-y-auto">
           {/* Header */}
           <div className="flex items-center gap-2 mb-10 px-2">
             <span className="material-symbols-outlined text-[#1a1a1a]" style={{ fontVariationSettings: "'FILL' 1" }}>
@@ -109,15 +109,15 @@ export default function Sidebar() {
           
           <div className="flex-1"></div>
 
-          {/* Spacer then Voice Tutor button */}
-          <div className="mt-8 mb-4">
+          {/* Voice Tutor */}
+          <div className="mt-8 mb-0">
             <button
               onClick={() => setShowVoiceTutor(true)}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-full transition-all text-left text-[#44A194] bg-[#44A194]/5 hover:bg-[#44A194]/10 border border-[#44A194]/30 group font-body"
+              className="w-full flex items-center gap-3 px-3 py-2.5 transition-all group text-left relative font-body text-[#44A194] bg-[#44A194]/5 hover:bg-[#44A194]/10 rounded-[12px] border border-[#44A194]/30"
             >
               <span className="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform">mic</span>
-              <span className="text-sm font-medium">Voice Tutor</span>
-              <span className="ml-auto text-[10px] font-bold bg-[#44A194]/20 text-[#44A194] px-2 py-0.5 rounded-full uppercase tracking-wider">AI</span>
+              <span className="flex-1 text-sm font-medium">Voice Tutor</span>
+              <span className="shrink-0 text-[10px] font-bold bg-[#44A194]/20 text-[#44A194] px-2 py-0.5 rounded-full uppercase tracking-wider">AI</span>
             </button>
           </div>
         </div>

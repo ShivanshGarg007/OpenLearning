@@ -145,7 +145,7 @@ export default function VideoPlayer() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-hidden p-4 lg:p-6 flex flex-col lg:flex-row gap-6">
+      <main className="flex-1 min-h-0 overflow-hidden p-4 lg:p-6 flex flex-col lg:flex-row gap-6">
         <div className="flex-1 lg:w-[65%] flex flex-col min-h-0 space-y-6 overflow-y-auto pr-2 pb-12">
             <div className="w-full aspect-video bg-black rounded-[var(--rounded-xl)] overflow-hidden shadow-sm shrink-0 border border-[var(--color-hairline)]">
               {embedUrl ? (
@@ -161,20 +161,20 @@ export default function VideoPlayer() {
                 </div>
                 
                 <div className="flex flex-wrap items-center gap-3">
-                    <button onClick={onPreviousVideo} disabled={current.currentIndex <= 0 || isNavigating} className="px-5 py-2.5 rounded-[var(--rounded-pill)] border border-[var(--color-hairline-strong)] bg-white hover:bg-[var(--color-canvas-soft)] text-sm font-medium disabled:opacity-50 transition-colors text-[var(--color-ink)]">
+                    <button onClick={onPreviousVideo} disabled={current.currentIndex <= 0 || isNavigating} className="min-h-11 min-w-[118px] px-5 py-2.5 rounded-[var(--rounded-pill)] border border-[var(--color-hairline-strong)] bg-white hover:bg-[var(--color-canvas-soft)] text-sm font-semibold disabled:opacity-50 transition-colors text-[var(--color-ink)]">
                         &larr; Previous
                     </button>
-                    <button onClick={onMarkComplete} disabled={!topic || isMarking} className="px-6 py-2.5 rounded-[var(--rounded-pill)] bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-active)] text-sm font-medium disabled:opacity-50 transition-colors flex-1 sm:flex-none text-center">
+                    <button onClick={onMarkComplete} disabled={!topic || isMarking} className="min-h-11 px-6 py-2.5 rounded-[var(--rounded-pill)] bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-active)] text-sm font-semibold disabled:opacity-50 transition-colors flex-1 sm:flex-none text-center shadow-sm">
                         {isMarking ? 'Saving...' : 'Mark Complete'}
                     </button>
-                    <button onClick={onNextVideo} disabled={current.currentIndex >= current.totalTopics - 1 || isNavigating} className="px-5 py-2.5 rounded-[var(--rounded-pill)] border border-[var(--color-hairline-strong)] bg-white hover:bg-[var(--color-canvas-soft)] text-sm font-medium disabled:opacity-50 transition-colors text-[var(--color-ink)]">
+                    <button onClick={onNextVideo} disabled={current.currentIndex >= current.totalTopics - 1 || isNavigating} className="min-h-11 min-w-[118px] px-5 py-2.5 rounded-[var(--rounded-pill)] border border-[var(--color-primary)] bg-white hover:bg-[var(--color-primary-soft)] text-sm font-semibold disabled:opacity-50 transition-colors text-[var(--color-primary)] shadow-sm">
                         Next &rarr;
                     </button>
                 </div>
             </div>
         </div>
 
-        <div className="lg:w-[35%] flex flex-col min-h-0 h-full bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] border border-[var(--color-hairline)] shadow-sm">
+        <div className="lg:w-[35%] flex flex-col min-h-0 h-full overflow-hidden bg-[var(--color-surface-card)] rounded-[var(--rounded-xl)] border border-[var(--color-hairline)] shadow-sm">
             <div className="flex p-3 gap-2 border-b border-[var(--color-hairline)] shrink-0 bg-[var(--color-canvas-soft)] rounded-t-[var(--rounded-xl)] overflow-x-auto hide-scrollbar">
                 {tabs.map(t => (
                   <button key={t.id} onClick={() => setActiveTab(t.id)} className={`px-4 py-2 text-sm font-medium rounded-[var(--rounded-pill)] whitespace-nowrap transition-colors ${activeTab === t.id ? 'bg-white text-[var(--color-ink)] shadow-sm border border-[var(--color-hairline)]' : 'text-[var(--color-body)] hover:bg-[var(--color-surface-strong)]'}`}>

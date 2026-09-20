@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Mic, MicOff, Volume2, X, Loader, Square } from 'lucide-react';
+import { Mic, MicOff, Volume2, X, Loader, Square, Sparkles } from 'lucide-react';
 import { getCurrentTopic } from '@/lib/learningStorage';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
@@ -124,42 +124,57 @@ Answer concisely in 2-3 sentences.`;
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-[var(--color-surface-card)] rounded-3xl w-full max-w-sm shadow-2xl relative p-6">
-        <div className="flex justify-between items-start mb-6">
-          <div>
-            <h2 className="font-bold text-lg text-[var(--color-ink)]">🎙 Voice Tutor</h2>
-            <p className="text-xs text-gray-500 truncate max-w-[220px]">
-              {topicInfo?.topic?.title || topicInfo?.roadmap?.course_title || 'General Tutor'}
-            </p>
-          </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1.5 rounded-[var(--rounded-pill)] hover:bg-gray-100">
+      <div className="bg-[var(--color-surface-card)] rounded-[var(--rounded-xxl)] w-full max-w-md shadow-2xl relative overflow-hidden border border-white/70">
+        <div className="h-1.5 bg-gradient-to-r from-[#44A194] via-[#537D96] to-[#44A194]" />
+        <div className="p-6 sm:p-7">
+          <div className="flex justify-between items-start gap-4 mb-6">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-[var(--rounded-lg)] bg-[#44A194]/10 text-[#44A194] flex items-center justify-center shrink-0">
+                <Sparkles size={20} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="font-bold text-lg text-[var(--color-ink)]">Voice Tutor</h2>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#44A194] bg-[#44A194]/10 px-2 py-1 rounded-full">AI</span>
+                </div>
+                <p className="text-xs text-gray-500 truncate mt-1">
+                  {topicInfo?.topic?.title || topicInfo?.roadmap?.course_title || 'General Tutor'}
+                </p>
+              </div>
+            </div>
+            <button onClick={onClose} aria-label="Close voice tutor" className="text-gray-400 hover:text-gray-700 p-2 -mr-2 -mt-2 rounded-[var(--rounded-lg)] hover:bg-gray-100 transition-colors">
             <X size={18} />
-          </button>
-        </div>
+            </button>
+          </div>
 
-        <div className="flex flex-col items-center gap-5 mb-6">
-          <div className="relative flex items-center justify-center w-24 h-24">
+          <div className="bg-[#F7FAF8] border border-[#DCEFEA] rounded-[var(--rounded-xl)] p-6 flex flex-col items-center gap-4 mb-5">
+            <div className="relative flex items-center justify-center w-24 h-24">
             {av.pulse && <div className={`absolute w-36 h-36 rounded-[var(--rounded-pill)] border-2 ${av.ring} opacity-20 animate-ping`} />}
             {av.pulse && <div className={`absolute w-28 h-28 rounded-[var(--rounded-pill)] border ${av.ring} opacity-40 animate-pulse`} />}
-            <div className={`w-24 h-24 rounded-[var(--rounded-pill)] border-4 ${av.ring} bg-gray-50 flex items-center justify-center transition-all z-10`}>
+              <div className={`w-24 h-24 rounded-[var(--rounded-pill)] border-4 ${av.ring} bg-white flex items-center justify-center transition-all z-10 shadow-sm`}>
               {av.icon}
+              </div>
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-bold text-[var(--color-ink)]">{statusLabel[status]}</p>
+              <p className="text-xs text-gray-500 mt-1">
+                {status === 'idle' ? 'Speak naturally and ask about your lesson' : status === 'recording' ? 'Tap stop when you are finished' : 'Your tutor is preparing a response'}
+              </p>
             </div>
           </div>
-          <p className="text-sm font-semibold text-[var(--color-ink)]">{statusLabel[status]}</p>
-        </div>
 
         {(transcript || aiResponse) && (
-          <div className="mb-4 space-y-2">
+          <div className="mb-5 space-y-3 max-h-52 overflow-y-auto">
             {transcript && (
-              <div className="bg-gray-50 rounded-[var(--rounded-xl)] p-3 border border-gray-100">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">You said</p>
-                <p className="text-xs text-gray-700">{transcript}</p>
+              <div className="bg-gray-50 rounded-[var(--rounded-lg)] p-3.5 border border-gray-100">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1.5">You said</p>
+                <p className="text-sm leading-relaxed text-gray-700">{transcript}</p>
               </div>
             )}
             {aiResponse && (
-              <div className="bg-[var(--color-surface-strong)]/5 rounded-[var(--rounded-xl)] p-3 border border-[var(--color-surface-strong)]/20">
-                <p className="text-[10px] font-semibold text-[var(--color-ink)] uppercase tracking-wide mb-1">Tutor</p>
-                <p className="text-xs text-gray-700">{aiResponse}</p>
+              <div className="bg-[#44A194]/5 rounded-[var(--rounded-lg)] p-3.5 border border-[#44A194]/20">
+                <p className="text-[10px] font-bold text-[#44A194] uppercase tracking-wide mb-1.5">Tutor response</p>
+                <p className="text-sm leading-relaxed text-gray-700">{aiResponse}</p>
               </div>
             )}
           </div>
@@ -168,7 +183,7 @@ Answer concisely in 2-3 sentences.`;
         {status === 'recording' ? (
           <button
             onClick={stopRecording}
-            className="w-full bg-red-500 hover:bg-red-600 text-[var(--color-on-primary)] py-3 rounded-[var(--rounded-xl)] font-medium flex items-center justify-center gap-2 shadow-sm"
+            className="w-full bg-red-500 hover:bg-red-600 text-[var(--color-on-primary)] py-3.5 rounded-[var(--rounded-lg)] font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
           >
             <Square size={18} fill="currentColor" /> Stop Recording
           </button>
@@ -176,12 +191,13 @@ Answer concisely in 2-3 sentences.`;
           <button
             onClick={startRecording}
             disabled={status === 'processing' || status === 'speaking'}
-            className="w-full bg-[var(--color-surface-strong)] hover:bg-[#3b8c80] text-[var(--color-on-primary)] py-3 rounded-[var(--rounded-xl)] font-medium flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-[#44A194] hover:bg-[#37877D] text-white py-3.5 rounded-[var(--rounded-lg)] font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Mic size={18} /> {status === 'error' ? 'Try Again' : 'Start Recording'}
           </button>
         )}
-
+        <p className="text-center text-[11px] text-gray-400 mt-3">Your lesson context is used to personalize the response.</p>
+        </div>
       </div>
     </div>
   );
