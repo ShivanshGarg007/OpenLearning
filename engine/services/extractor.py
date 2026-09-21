@@ -37,7 +37,7 @@ class CourseRoadmap(BaseModel):
 # ==========================================
 # We use Gemini 1.5 Flash (or 2.5 if you have access) for fast, structured output.
 llm = ChatGoogleGenerativeAI(
-    model="gemini-2.5-flash",
+    model="gemini-3.1-flash",
     temperature=0.2, # Slightly increased to allow creativity for generating missing topics
     max_retries=2
 )

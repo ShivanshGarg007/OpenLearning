@@ -114,7 +114,7 @@ export default function VoiceTutor({ onClose }) {
     if (!mr) return;
     setStatus('processing');
     stopAnalysis();
-    await new Promise((res) => { mr.onstop = res; mr.stop(); mr.stream.getTracks().forEach(t => t.stop()); });
+    await new Promise((res) => { mr.onstop = () => { mr.stream.getTracks().forEach(t => t.stop()); res(); }; mr.stop(); });
     mediaRecRef.current = null;
     try {
       const mime = mimeTypeRef.current;

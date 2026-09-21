@@ -35,9 +35,9 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY
 // Initialize Google Generative AI
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY);
-const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+const model = genAI.getGenerativeModel({ model: 'gemini-3.6-flash' });
 const quizModel = genAI.getGenerativeModel({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.6-flash',
     generationConfig: {
         responseMimeType: 'application/json',
         temperature: 0.4,
@@ -211,34 +211,49 @@ Now generate exactly 5 academic multiple choice questions. Return ONLY valid JSO
 // 6. Voice Chat — ElevenLabs STT + Gemini AI + ElevenLabs TTS pipeline
 app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
     try {
-        const { context } = req.body;
-        if (!req.file) return res.status(400).json({ error: 'No audio file provided' });
+        const { context, text } = req.body;
+        if (!req.file && !text) return res.status(400).json({ error: 'No audio file or text provided' });
 
         const elKey = process.env.ELEVEN_LABS_API_KEY;
+        let userText = text;
 
-        // Step 1: ElevenLabs STT — transcribe user audio
-        const fileMime = req.file.mimetype || 'audio/webm';
-        const fileExt = fileMime.includes('ogg') ? 'ogg' : fileMime.includes('mp4') ? 'mp4' : 'webm';
-        const sttForm = new FormData();
-        sttForm.append('file', req.file.buffer, {
-            filename: `audio.${fileExt}`,
-            contentType: fileMime,
-        });
-        sttForm.append('model_id', 'scribe_v1');
+        if (!userText) {
+            // Step 1: Groq STT — transcribe user audio
+            const fileMime = (req.file.mimetype || 'audio/webm').split(';')[0];
+            const fileExt = fileMime.includes('ogg') ? 'ogg' : fileMime.includes('mp4') ? 'mp4' : 'webm';
+            const sttForm = new FormData();
+            sttForm.append('file', req.file.buffer, {
+                filename: `audio.${fileExt}`,
+                contentType: fileMime,
+            });
+            sttForm.append('model', 'whisper-large-v3-turbo');
 
-        const sttRes = await axios.post('https://api.elevenlabs.io/v1/speech-to-text', sttForm, {
-            headers: { 'xi-api-key': elKey, ...sttForm.getHeaders() },
-        });
-        const userText = sttRes.data.text?.trim();
-        console.log('[Voice] Transcribed:', userText);
+            const groqKey = process.env.GROQ_API_KEY;
+            const sttRes = await axios.post('https://api.groq.com/openai/v1/audio/transcriptions', sttForm, {
+                headers: { 'Authorization': `Bearer ${groqKey}`, ...sttForm.getHeaders() },
+            });
+            userText = sttRes.data.text?.trim();
+            console.log('[Voice] Transcribed:', userText);
+        } else {
+            console.log('[Voice] Received text directly:', userText);
+        }
 
         if (!userText) return res.status(400).json({ error: 'Could not transcribe audio' });
 
-        // Step 2: Gemini — generate AI response
+        // Step 2: Groq LLM — generate AI response
+        const groqKey = process.env.GROQ_API_KEY;
         const systemPrompt = context || 'You are a helpful AI tutor. Answer concisely in 2-3 sentences.';
-        const fullPrompt = `${systemPrompt}\n\nStudent says: "${userText}"\n\nRespond naturally and concisely (2-3 sentences):`;
-        const aiResult = await model.generateContent(fullPrompt);
-        const aiText = aiResult.response.text().trim();
+        const llmRes = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
+            model: 'openai/gpt-oss-120b',
+            messages: [
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: userText },
+            ],
+            max_tokens: 200,
+        }, {
+            headers: { 'Authorization': `Bearer ${groqKey}`, 'Content-Type': 'application/json' },
+        });
+        const aiText = llmRes.data.choices[0].message.content.trim();
         console.log('[Voice] AI Response:', aiText);
 
         // Step 3: ElevenLabs TTS — convert AI response to speech and stream back

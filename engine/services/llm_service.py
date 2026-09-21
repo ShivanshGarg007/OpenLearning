@@ -10,7 +10,7 @@ load_dotenv()
 
 # Initialize the LLM professionally
 llm = ChatGoogleGenerativeAI(
-    model="gemini-2.5-flash",
+    model="gemini-3.1-flash",
     temperature=0.4,
     max_retries=2
 )
