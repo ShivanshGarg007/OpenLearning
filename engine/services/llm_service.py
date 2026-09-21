@@ -58,7 +58,7 @@ async def _groq_generate_syllabus(topic: str) -> dict:
         try:
             client = AsyncOpenAI(api_key=key, base_url="https://api.groq.com/openai/v1")
             resp = await client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model="openai/gpt-oss-120b",
                 messages=[
                     {"role": "system", "content": _SYLLABUS_SYSTEM},
                     {"role": "user", "content": f"Create a complete learning roadmap for: {topic}"},
@@ -71,7 +71,33 @@ async def _groq_generate_syllabus(topic: str) -> dict:
         except Exception as e:
             last_err = e
             print(f"[llm_service] Groq key failed: {e}")
-    raise RuntimeError(f"All Groq keys failed: {last_err}")
+    print(f"[llm_service] All Groq keys failed. Trying InsightsAI fallback...")
+    return await _insightsai_generate_syllabus(topic)
+
+async def _insightsai_generate_syllabus(topic: str) -> dict:
+    import httpx
+    url = "https://insights-ai.info/api/apps/6960af55d740f6d891a60e24/integration-endpoints/Core/InvokeLLM"
+    headers = {"Content-Type": "application/json", "x-app-id": "6960af55d740f6d891a60e24"}
+    
+    full_prompt = (
+        _SYLLABUS_SYSTEM + 
+        f"\n\nCreate a complete learning roadmap for: {topic}\n\n"
+        "IMPORTANT: Return ONLY valid JSON matching the schema. Do not include markdown formatting or extra text."
+    )
+    
+    async with httpx.AsyncClient() as client:
+        resp = await client.post(url, json={"prompt": full_prompt, "model": "gemini_3_8_flash"}, headers=headers, timeout=60.0)
+        resp.raise_for_status()
+        # The API returns a JSON string, so we might need to parse it twice if it's stringified
+        try:
+            content = resp.json()
+            if isinstance(content, str):
+                data = json.loads(content)
+            else:
+                data = content
+            return CourseRoadmap(**data).model_dump()
+        except Exception as e:
+            raise RuntimeError(f"InsightsAI failed to return valid JSON: {e}")
 
 async def generate_syllabus(topic: str) -> dict:
     """
@@ -97,9 +123,13 @@ Rules:
     ])
 
     try:
-        chain = prompt | structured_llm
-        result = await chain.ainvoke({"topic": topic})
-        return result.model_dump()
-    except Exception as e:
-        print(f"[llm_service] Gemini failed: {e}. Falling back to Groq...")
-        return await _groq_generate_syllabus(topic)
+        return await _insightsai_generate_syllabus(topic)
+    except Exception as insights_e:
+        print(f"[llm_service] InsightsAI failed: {insights_e}. Falling back to Gemini...")
+        try:
+            chain = prompt | structured_llm
+            result = await chain.ainvoke({"topic": topic})
+            return result.model_dump()
+        except Exception as gemini_e:
+            print(f"[llm_service] Gemini failed: {gemini_e}. Falling back to Groq...")
+            return await _groq_generate_syllabus(topic)

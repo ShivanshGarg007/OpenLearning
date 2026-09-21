@@ -3,7 +3,7 @@ import { RefreshCw, CheckCircle, XCircle, AlertCircle, Loader } from 'lucide-rea
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
-export default function QuizGenerator({ transcription, topicTitle }) {
+export default function QuizGenerator({ topicTitle }) {
   const [questions, setQuestions] = useState([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState({});
@@ -15,8 +15,8 @@ export default function QuizGenerator({ transcription, topicTitle }) {
 
   // Load questions on component mount or when requested
   const loadQuestions = useCallback(async () => {
-    if (!transcription || !topicTitle) {
-      setError('Topic and transcription data are required');
+    if (!topicTitle) {
+      setError('Topic title is required');
       return;
     }
 
@@ -45,7 +45,6 @@ export default function QuizGenerator({ transcription, topicTitle }) {
         },
         signal: controller.signal,
         body: JSON.stringify({
-          transcription,
           topicTitle,
         }),
       });
@@ -81,7 +80,7 @@ export default function QuizGenerator({ transcription, topicTitle }) {
         setIsLoading(false);
       }
     }
-  }, [topicTitle, transcription]);
+  }, [topicTitle]);
 
   useEffect(() => {
     loadQuestions();

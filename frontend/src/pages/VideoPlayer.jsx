@@ -21,7 +21,7 @@ export default function VideoPlayer() {
   const [current, setCurrent] = useState({ topic: null, currentIndex: 0, totalTopics: 0 });
   const [isMarking, setIsMarking] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
-  const [activeTab, setActiveTab] = useState('content'); // 'content', 'chat', 'quiz', 'flashcards', 'guide'
+  const [activeTab, setActiveTab] = useState('guide'); // 'guide', 'content', 'chat', 'quiz', 'flashcards'
   const [pendingChatQuestion, setPendingChatQuestion] = useState('');
   const [isGeneratingCertificate, setIsGeneratingCertificate] = useState(false);
 
@@ -85,11 +85,11 @@ export default function VideoPlayer() {
   };
 
   const tabs = [
+    { id: 'guide', label: 'Study Guide' },
     { id: 'content', label: 'Content' },
     { id: 'chat', label: 'AI Chat' },
     { id: 'quiz', label: 'Quiz' },
     { id: 'flashcards', label: 'Flashcards' },
-    { id: 'guide', label: 'Study Guide' },
   ];
 
   const handleAskFromGuide = (question) => {
@@ -246,17 +246,28 @@ export default function VideoPlayer() {
           )}
           {activeTab === 'chat' && (
             <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-              <ChatBot transcription={topic?.transcription || topic?.description} topicTitle={topic?.title} initialQuestion={pendingChatQuestion} />
+              <ChatBot
+                roadmapContext={(() => {
+                  const r = current.roadmap;
+                  if (!r) return `Topic: ${topic?.title || 'General'}`;
+                  const modules = (r.modules || []).map(m =>
+                    `${m.module_title}: ${(m.topics || []).map(t => t.title).join(', ')}`
+                  ).join(' | ');
+                  return `Course: ${r.course_title}. Modules — ${modules}`;
+                })()}
+                topicTitle={topic?.title}
+                initialQuestion={pendingChatQuestion}
+              />
             </div>
           )}
           {activeTab === 'quiz' && (
             <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-              <QuizGenerator transcription={topic?.transcription || topic?.description} topicTitle={topic?.title} />
+              <QuizGenerator topicTitle={topic?.title} />
             </div>
           )}
           {activeTab === 'flashcards' && (
             <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-              <Flashcards transcription={topic?.transcription || topic?.description} topicTitle={topic?.title} />
+              <Flashcards topicTitle={topic?.title} />
             </div>
           )}
           {activeTab === 'guide' && (

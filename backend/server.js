@@ -35,9 +35,10 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY
 // Initialize Google Generative AI
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY);
-const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash' });
+const model = genAI.getGenerativeModel({ model: 'gemini-3.6-flash' });
+const proModel = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' });
 const quizModel = genAI.getGenerativeModel({
-    model: 'gemini-3.5-flash',
+    model: 'gemini-3.6-flash',
     generationConfig: {
         responseMimeType: 'application/json',
         temperature: 0.4,
@@ -46,18 +47,18 @@ const quizModel = genAI.getGenerativeModel({
 
 // Groq fallback: tries GROQ_API_KEY then GROQ_API_KEY1 via OpenAI-compatible API
 const GROQ_KEYS = [process.env.GROQ_API_KEY, process.env.GROQ_API_KEY1].filter(Boolean);
-async function groqGenerate(systemPrompt, userPrompt, json = false) {
+async function groqGenerate(systemPrompt, userPrompt, json = false, maxTokens = 4096) {
     let lastErr;
     for (const key of GROQ_KEYS) {
         try {
             const body = {
-                model: 'llama-3.3-70b-versatile',
+                model: 'openai/gpt-oss-120b',
                 messages: [
                     { role: 'system', content: systemPrompt },
                     { role: 'user', content: userPrompt },
                 ],
                 temperature: 0.4,
-                max_tokens: 4096,
+                max_tokens: maxTokens,
             };
             if (json) body.response_format = { type: 'json_object' };
             const r = await axios.post('https://api.groq.com/openai/v1/chat/completions', body, {
@@ -72,17 +73,46 @@ async function groqGenerate(systemPrompt, userPrompt, json = false) {
     throw lastErr;
 }
 
-// generateContent with Groq fallback — works for both model and quizModel calls
-async function generateWithFallback(geminiModel, prompt, json = false) {
+async function insightsAiGenerate(systemPrompt, userPrompt, json = false) {
     try {
-        const result = await geminiModel.generateContent(prompt);
-        return result.response.text();
+        let fullPrompt = `${systemPrompt}\n\n${userPrompt}`;
+        if (json) {
+            fullPrompt += '\n\nIMPORTANT: Return ONLY valid JSON. Do NOT wrap in markdown formatting or any other text.';
+        }
+        const response = await axios.post(
+            'https://insights-ai.info/api/apps/6960af55d740f6d891a60e24/integration-endpoints/Core/InvokeLLM',
+            { prompt: fullPrompt, model: "gemini_3_8_flash" },
+            { headers: { 'Content-Type': 'application/json', 'x-app-id': '6960af55d740f6d891a60e24' } }
+        );
+        return response.data;
     } catch (e) {
-        console.error('[Gemini] failed, trying Groq:', e.message);
-        const sys = json
-            ? 'You are a helpful AI. Return ONLY valid JSON matching the exact format requested.'
-            : 'You are a helpful AI tutor. Answer clearly and in detail.';
-        return groqGenerate(sys, prompt, json);
+        console.error('[InsightsAI] failed:', e.message);
+        throw e;
+    }
+}
+
+// generateContent with InsightsAI -> Gemini -> Groq fallback
+async function generateWithFallback(geminiModel, prompt, json = false, maxTokens = 4096) {
+    const sys = json
+        ? 'You are a helpful AI. Return ONLY valid JSON matching the exact format requested.'
+        : 'You are a helpful AI tutor. Answer clearly and in detail.';
+    
+    try {
+        return await insightsAiGenerate(sys, prompt, json);
+    } catch (insightsErr) {
+        console.error('[InsightsAI] failed, trying Gemini:', insightsErr.message);
+        try {
+            const result = await geminiModel.generateContent(prompt);
+            return result.response.text();
+        } catch (geminiErr) {
+            console.error('[Gemini] failed, trying Groq:', geminiErr.message);
+            try {
+                return await groqGenerate(sys, prompt, json, maxTokens);
+            } catch (groqErr) {
+                console.error('[Groq] failed too:', groqErr.message);
+                throw groqErr;
+            }
+        }
     }
 }
 
@@ -133,32 +163,31 @@ app.get('/auth/oauth/:provider', async (req, res) => {
     res.status(200).json({ url: data.url });
 });
 
-// 4. Chatbot — Answer questions based on video transcription + topic context
+// 4. Chatbot — Answer questions about the course roadmap topics
 app.post('/api/chat', async (req, res) => {
     try {
-        const { transcription, question } = req.body;
+        const { context, question } = req.body;
 
-        if (!transcription || !question) {
-            return res.status(400).json({ error: 'Transcription and question are required' });
+        if (!question) {
+            return res.status(400).json({ error: 'Question is required' });
         }
 
-        const fullPrompt = `You are a knowledgeable and encouraging personal AI tutor. Your role is to answer questions based on the provided context.
+        const courseContext = context || 'a general learning course';
 
-IMPORTANT RULES:
-1. Primarily answer based on the provided context (video transcription or topic description).
-2. If the question goes slightly beyond the context but is related to the topic, you can answer from general knowledge while mentioning it.
-3. If the question is completely unrelated to learning or the topic, politely redirect: "Let's focus on your learning. Ask me something related to the current topic!"
-4. Provide clear, detailed, and educational explanations — not just one-liners.
-5. Use examples where helpful. Be encouraging and supportive.
+        const fullPrompt = `You are a focused AI tutor for a student studying the following course.
 
-Context (Video Transcription / Topic Description):
-${transcription}
+Course outline:
+${courseContext}
 
----
+STRICT RULES:
+1. Answer ONLY questions that are related to the topics listed in the course outline above.
+2. You may use your general knowledge to give a thorough answer — but only for topics in this course.
+3. If the question is unrelated to any topic in the course outline, respond exactly: "I can only help with topics in your current course. Your question seems to be outside this scope."
+4. Be clear, educational, and concise.
 
-Student Question: ${question}
+Student question: ${question}
 
-Please provide a helpful, detailed answer:`;
+Answer:`;
 
         const answer = await generateWithFallback(model, fullPrompt);
 
@@ -169,44 +198,28 @@ Please provide a helpful, detailed answer:`;
     }
 });
 
-// 5. Quiz Generator — Generate 5 academic questions based on transcription
+// 5. Quiz Generator — Generate 5 questions based on topic title
 app.post('/api/quiz/generate', async (req, res) => {
     try {
-        const { transcription, topicTitle } = req.body;
+        const { topicTitle } = req.body;
 
-        if (!transcription || !topicTitle) {
-            return res.status(400).json({ error: 'Transcription and topic title are required' });
+        if (!topicTitle) {
+            return res.status(400).json({ error: 'Topic title is required' });
         }
 
-        const fullPrompt = `You are an expert educational assessment designer. Create 5 high-quality, academic-level multiple choice questions based on the provided content.
+        const fullPrompt = `You are an expert educational assessment designer. Create 5 high-quality, academic-level multiple choice questions about: "${topicTitle}".
 
 REQUIREMENTS:
-1. All 5 questions must be based on the provided content (transcription or description).
-2. Questions should test understanding, not just memorization.
-3. Each question should have 4 options (A, B, C, D).
-4. Clearly mark the correct answer.
-5. Provide a detailed explanation for why the correct answer is right (2-3 sentences).
-6. Make questions progressively challenging.
+1. Questions should test understanding, not just memorization.
+2. Each question should have 4 options (A, B, C, D).
+3. Clearly mark the correct answer.
+4. Provide a brief explanation for why the correct answer is right (1-2 sentences).
+5. Make questions progressively challenging.
 
-Return the response in this exact JSON format:
-{
-  "questions": [
-    {
-      "id": 1,
-      "question": "Question text here?",
-      "options": ["Option A", "Option B", "Option C", "Option D"],
-      "correctAnswer": "A",
-      "explanation": "Detailed explanation of why this is correct..."
-    }
-  ]
-}
+Return ONLY this exact JSON format, no other text:
+{"questions":[{"id":1,"question":"Question text?","options":["Option A","Option B","Option C","Option D"],"correctAnswer":"A","explanation":"Why this is correct."}]}
 
-Content for Topic: ${topicTitle}
-${transcription}
-
----
-
-Now generate exactly 5 academic multiple choice questions. Return ONLY valid JSON in the format specified above. Do not include any other text.`;
+Generate exactly 5 questions now:`;
 
         const responseText = await generateWithFallback(quizModel, fullPrompt, true);
 
@@ -215,26 +228,26 @@ Now generate exactly 5 academic multiple choice questions. Return ONLY valid JSO
             const jsonText = responseText.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
             quizData = JSON.parse(jsonText);
         } catch (parseError) {
-            console.error('Invalid quiz JSON from Gemini:', parseError.message);
+            console.error('Invalid quiz JSON:', parseError.message);
             return res.status(502).json({ error: 'The AI returned an invalid quiz. Please try again.' });
         }
 
         const questions = Array.isArray(quizData.questions)
             ? quizData.questions
-                .filter(question => (
-                    question &&
-                    typeof question.question === 'string' &&
-                    Array.isArray(question.options) &&
-                    question.options.length === 4 &&
-                    ['A', 'B', 'C', 'D'].includes(String(question.correctAnswer).toUpperCase())
+                .filter(q => (
+                    q &&
+                    typeof q.question === 'string' &&
+                    Array.isArray(q.options) &&
+                    q.options.length === 4 &&
+                    ['A', 'B', 'C', 'D'].includes(String(q.correctAnswer).toUpperCase())
                 ))
                 .slice(0, 5)
-                .map((question, index) => ({
-                    id: question.id || index + 1,
-                    question: question.question.trim(),
-                    options: question.options.map(option => String(option).trim()),
-                    correctAnswer: String(question.correctAnswer).toUpperCase(),
-                    explanation: String(question.explanation || 'Review the topic content for the reasoning behind this answer.').trim(),
+                .map((q, index) => ({
+                    id: q.id || index + 1,
+                    question: q.question.trim(),
+                    options: q.options.map(o => String(o).trim()),
+                    correctAnswer: String(q.correctAnswer).toUpperCase(),
+                    explanation: String(q.explanation || 'Review the topic for the answer.').trim(),
                 }))
             : [];
 
@@ -249,44 +262,29 @@ Now generate exactly 5 academic multiple choice questions. Return ONLY valid JSO
     }
 });
 
-// 6. Flashcard Generator — Generate flashcards from transcription
+// 6. Flashcard Generator — Generate flashcards based on topic title
 app.post('/api/flashcards/generate', async (req, res) => {
     try {
-        const { transcription, topicTitle } = req.body;
+        const { topicTitle } = req.body;
 
-        if (!transcription || !topicTitle) {
-            return res.status(400).json({ error: 'Transcription and topic title are required' });
+        if (!topicTitle) {
+            return res.status(400).json({ error: 'Topic title is required' });
         }
 
-        const fullPrompt = `You are an expert educational content creator. Generate 8 to 12 high-quality flashcards based on the provided content. Each flashcard should help a student memorize and understand key concepts.
+        const fullPrompt = `You are an expert educational content creator. Generate 8 to 12 high-quality flashcards about: "${topicTitle}". Each flashcard should help a student memorize and understand key concepts.
 
 REQUIREMENTS:
-1. All flashcards must be based on the provided content.
-2. The "front" should be a clear question, term, or concept prompt.
-3. The "back" should be a concise but complete answer or explanation (2-4 sentences max).
-4. Assign a difficulty level to each card: "easy", "medium", or "hard".
-5. Cover the most important concepts from the content.
-6. Make flashcards progressively more challenging.
-7. Include a mix of definition-style, concept-understanding, and application-style cards.
+1. The "front" should be a clear question, term, or concept prompt.
+2. The "back" should be a concise but complete answer or explanation (2-4 sentences max).
+3. Assign a difficulty level to each card: "easy", "medium", or "hard".
+4. Cover the most important concepts for this topic.
+5. Make flashcards progressively more challenging.
+6. Include a mix of definition-style, concept-understanding, and application-style cards.
 
-Return the response in this exact JSON format:
-{
-  "flashcards": [
-    {
-      "id": 1,
-      "front": "Question or term on the front of the card",
-      "back": "Answer or explanation on the back of the card",
-      "difficulty": "easy"
-    }
-  ]
-}
+Return ONLY this exact JSON format, no other text:
+{"flashcards":[{"id":1,"front":"Question on front","back":"Answer on back","difficulty":"easy"}]}
 
-Content for Topic: ${topicTitle}
-${transcription}
-
----
-
-Now generate 8 to 12 flashcards. Return ONLY valid JSON in the format specified above.`;
+Generate 8 to 12 flashcards now:`;
 
         const responseText = await generateWithFallback(quizModel, fullPrompt, true);
 
@@ -430,10 +428,16 @@ app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
 
         if (!userText) return res.status(400).json({ error: 'Could not transcribe audio' });
 
-        // Step 2: Groq LLM — generate AI response (with key fallback)
-        const systemPrompt = context || 'You are a helpful AI tutor. Answer concisely in 2-3 sentences.';
-        const aiText = await groqGenerate(systemPrompt, userText);
+        // Step 2: AI Response generation (using pro model for high reasoning)
+        // Keep context short + cap output: voice is 2-3 sentences, not an essay
+        const rawContext = context || '';
+        const trimmedContext = rawContext.slice(0, 600);
+        const fullPrompt = trimmedContext
+            ? `You are a focused AI tutor. Answer ONLY based on this topic context. Keep your answer to 2-3 sentences.\n\nContext: ${trimmedContext}\n\nStudent Question: ${userText}`
+            : `You are a helpful AI tutor. Answer concisely in 2-3 sentences.\n\nStudent Question: ${userText}`;
+        const aiText = await generateWithFallback(proModel, fullPrompt, false, 300);
         console.log('[Voice] AI Response:', aiText);
+
 
 
         // Step 3: ElevenLabs TTS — convert AI response to speech and stream back
@@ -489,7 +493,7 @@ wss.on('connection', (clientWs, req) => {
         // Send setup message with system instruction (topic context)
         geminiWs.send(JSON.stringify({
             setup: {
-                model: 'models/gemini-2.5-flash-native-audio-latest',
+                model: 'models/gemini-2.0-flash-exp',
                 generation_config: { response_modalities: ['AUDIO'] },
                 system_instruction: {
                     parts: [{ text: topicContext }]

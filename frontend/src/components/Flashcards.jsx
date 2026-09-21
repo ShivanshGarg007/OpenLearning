@@ -15,7 +15,7 @@ const DIFFICULTY_BG = {
   hard: 'rgba(220, 38, 38, 0.08)',
 };
 
-export default function Flashcards({ transcription, topicTitle }) {
+export default function Flashcards({ topicTitle }) {
   const [allCards, setAllCards] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -27,8 +27,8 @@ export default function Flashcards({ transcription, topicTitle }) {
   const requestControllerRef = useRef(null);
 
   const loadFlashcards = useCallback(async () => {
-    if (!transcription || !topicTitle) {
-      setError('Topic and transcription data are required');
+    if (!topicTitle) {
+      setError('Topic title is required');
       return;
     }
 
@@ -55,7 +55,7 @@ export default function Flashcards({ transcription, topicTitle }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({ transcription, topicTitle }),
+        body: JSON.stringify({ topicTitle }),
       });
 
       const responseText = await response.text();
@@ -89,7 +89,7 @@ export default function Flashcards({ transcription, topicTitle }) {
         setIsLoading(false);
       }
     }
-  }, [topicTitle, transcription]);
+  }, [topicTitle]);
 
   useEffect(() => {
     loadFlashcards();

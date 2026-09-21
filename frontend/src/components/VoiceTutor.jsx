@@ -76,8 +76,14 @@ export default function VoiceTutor({ onClose }) {
 
   const buildContext = () => {
     const t = topicInfo?.topic;
+    const r = topicInfo?.roadmap;
     if (!t) return '';
-    return `Topic: "${t.title}". ${t.description || ''}\n${t.transcription ? `Context: ${t.transcription.slice(0, 1500)}` : ''}\nAnswer in 2-3 sentences.`;
+    if (!r) return `Topic: "${t.title}". Answer in 2-3 sentences.`;
+    
+    const modules = (r.modules || []).map(m =>
+      `${m.module_title}: ${(m.topics || []).map(topic => topic.title).join(', ')}`
+    ).join(' | ');
+    return `Course: ${r.course_title}. Modules — ${modules}\nTopic: "${t.title}". Answer in 2-3 sentences.`;
   };
 
   const mimeTypeRef = useRef('audio/webm');

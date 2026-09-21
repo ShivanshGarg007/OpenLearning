@@ -3,12 +3,12 @@ import { Send, AlertCircle, Bot, User } from 'lucide-react';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
-export default function ChatBot({ transcription, topicTitle, initialQuestion }) {
+export default function ChatBot({ roadmapContext, topicTitle, initialQuestion }) {
   const [messages, setMessages] = useState([
     {
       id: 1,
       type: 'bot',
-      text: `Hi! I'm your learning assistant for "${topicTitle}". Ask me anything about this topic based on the video transcription!`,
+      text: `Hi! I'm your learning assistant for "${topicTitle}". Ask me anything about the topics in your course!`,
     },
   ]);
   const [input, setInput] = useState('');
@@ -37,7 +37,7 @@ export default function ChatBot({ transcription, topicTitle, initialQuestion }) 
   const handleSendMessage = async (e) => {
     e.preventDefault();
 
-    if (!input.trim() || !transcription) {
+    if (!input.trim()) {
       setError('Please enter a question');
       return;
     }
@@ -60,7 +60,7 @@ export default function ChatBot({ transcription, topicTitle, initialQuestion }) 
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          transcription,
+          context: roadmapContext,
           question: input,
         }),
       });
@@ -182,12 +182,12 @@ export default function ChatBot({ transcription, topicTitle, initialQuestion }) 
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask a question about this topic..."
-            disabled={isLoading || !transcription}
+            disabled={isLoading}
             className="w-full pl-5 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-[var(--rounded-pill)] text-gray-700 placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-surface-strong)] focus:bg-[var(--color-surface-card)] focus:border-transparent disabled:opacity-50 transition-all shadow-inner"
           />
           <button
             type="submit"
-            disabled={isLoading || !transcription || !input.trim()}
+            disabled={isLoading || !input.trim()}
             className="absolute right-2 bg-[var(--color-surface-strong)] hover:bg-[#3b8c80] text-[var(--color-on-primary)] p-2 rounded-[var(--rounded-pill)] transition-colors disabled:opacity-50 disabled:hover:bg-[var(--color-surface-strong)] shadow-sm flex items-center justify-center h-8 w-8"
           >
             <Send size={14} className="ml-0.5" />

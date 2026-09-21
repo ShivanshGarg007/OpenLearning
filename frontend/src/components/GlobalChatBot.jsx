@@ -36,18 +36,21 @@ export default function GlobalChatBot() {
     setMessages(prev => [...prev, { id: idRef.current++, type: 'user', text: q }]);
     setIsLoading(true);
 
-    // Build context: use transcription → description → general course tutor
-    const transcription = context?.topic?.transcription
-      || context?.topic?.description
-      || (context?.roadmap?.course_title
-        ? `Course: ${context.roadmap.course_title}. Topic: ${context.topic?.title || 'General'}. Act as a helpful personal tutor for this course.`
-        : 'Act as a helpful general learning assistant.');
+    // Build compact roadmap outline — just course + module/topic names, no transcriptions
+    const buildContext = () => {
+      const r = context?.roadmap;
+      if (!r) return context?.topic?.title ? `Topic: ${context.topic.title}` : null;
+      const modules = (r.modules || []).map(m =>
+        `${m.module_title}: ${(m.topics || []).map(t => t.title).join(', ')}`
+      ).join(' | ');
+      return `Course: ${r.course_title}. Modules — ${modules}`;
+    };
 
     try {
       const res = await fetch(`${BACKEND_URL}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transcription, question: q }),
+        body: JSON.stringify({ context: buildContext(), question: q }),
       });
       const data = await res.json();
       setMessages(prev => [...prev, { id: idRef.current++, type: 'bot', text: data.answer || 'No response received.' }]);

@@ -40,7 +40,7 @@ class CourseRoadmap(BaseModel):
 # ==========================================
 # We use Gemini 1.5 Flash (or 2.5 if you have access) for fast, structured output.
 llm = ChatGoogleGenerativeAI(
-    model="gemini-3.1-flash",
+    model="gemini-3.6-flash",
     temperature=0.2, # Slightly increased to allow creativity for generating missing topics
     max_retries=2
 )
@@ -169,12 +169,16 @@ async def extract_roadmap_from_url(url: str):
     ])
 
     try:
-        chain = prompt | structured_llm
-        result = await chain.ainvoke({"content": page_content})
-        return _normalize_roadmap(result.model_dump())
-    except Exception as e:
-        print(f"[extractor] Gemini failed: {e}. Falling back to Groq...")
-        return await _groq_extract_roadmap(page_content)
+        return await _insightsai_extract_roadmap(page_content)
+    except Exception as insights_e:
+        print(f"[extractor] InsightsAI failed: {insights_e}. Falling back to Gemini...")
+        try:
+            chain = prompt | structured_llm
+            result = await chain.ainvoke({"content": page_content})
+            return _normalize_roadmap(result.model_dump())
+        except Exception as gemini_e:
+            print(f"[extractor] Gemini failed: {gemini_e}. Falling back to Groq...")
+            return await _groq_extract_roadmap(page_content)
 
 
 _EXTRACTOR_SYSTEM = """You are an elite curriculum architect and auditor extracting a course syllabus from webpage text.
@@ -191,7 +195,7 @@ async def _groq_extract_roadmap(page_content: str) -> dict:
             client = AsyncOpenAI(api_key=key, base_url="https://api.groq.com/openai/v1")
             # Groq has token limits; truncate content to ~6000 chars
             resp = await client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model="openai/gpt-oss-120b",
                 messages=[
                     {"role": "system", "content": _EXTRACTOR_SYSTEM},
                     {"role": "user", "content": f"Extract and enhance the roadmap from:\n\n{page_content[:6000]}"},
@@ -204,4 +208,29 @@ async def _groq_extract_roadmap(page_content: str) -> dict:
         except Exception as ex:
             last_err = ex
             print(f"[extractor] Groq key failed: {ex}")
-    raise RuntimeError(f"All Groq keys failed: {last_err}")
+    print(f"[extractor] All Groq keys failed. Trying InsightsAI fallback...")
+    return await _insightsai_extract_roadmap(page_content)
+
+async def _insightsai_extract_roadmap(page_content: str) -> dict:
+    import httpx
+    url = "https://insights-ai.info/api/apps/6960af55d740f6d891a60e24/integration-endpoints/Core/InvokeLLM"
+    headers = {"Content-Type": "application/json", "x-app-id": "6960af55d740f6d891a60e24"}
+    
+    full_prompt = (
+        _EXTRACTOR_SYSTEM + 
+        f"\n\nExtract and enhance the roadmap from:\n\n{page_content[:6000]}\n\n"
+        "IMPORTANT: Return ONLY valid JSON matching the schema. Do not include markdown formatting or extra text."
+    )
+    
+    async with httpx.AsyncClient() as client:
+        resp = await client.post(url, json={"prompt": full_prompt, "model": "gemini_3_8_flash"}, headers=headers, timeout=60.0)
+        resp.raise_for_status()
+        try:
+            content = resp.json()
+            if isinstance(content, str):
+                data = json.loads(content)
+            else:
+                data = content
+            return _normalize_roadmap(data)
+        except Exception as e:
+            raise RuntimeError(f"InsightsAI failed to return valid JSON: {e}")
