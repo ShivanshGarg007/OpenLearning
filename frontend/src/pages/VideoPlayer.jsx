@@ -202,9 +202,9 @@ export default function VideoPlayer() {
                 </div>
 
                 <div>
-                    <h4 className="text-sm font-semibold text-[var(--color-ink)] mb-3">Transcription</h4>
+                    <h4 className="text-sm font-semibold text-[var(--color-ink)] mb-3">Video Summary</h4>
                     <div className="bg-[var(--color-canvas-soft)] p-4 rounded-[var(--rounded-lg)] border border-[var(--color-hairline)]">
-                        <p className="text-sm text-[var(--color-body)] whitespace-pre-wrap">{topic?.transcription || 'No transcription available. Relying on description.'}</p>
+                        <p className="text-sm text-[var(--color-body)] whitespace-pre-wrap">{topic?.transcription || 'No summary available.'}</p>
                     </div>
                 </div>
               </div>
