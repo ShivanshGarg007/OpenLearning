@@ -245,3 +245,29 @@ export async function sendCommunityMessage(content: string) {
 
   if (error) throw error;
 }
+
+export async function getCertificateData() {
+  if (!isSupabaseConfigured || !supabase) {
+    return { userName: 'Learner', courseTitle: 'OpenLearning Course' };
+  }
+
+  // Fetch the latest user info directly from Supabase session
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData?.session?.user;
+  
+  let userName = 'Learner';
+  if (user) {
+    const fullName =
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      user.email ||
+      'Learner';
+    userName = fullName.split('@')[0].split(' ')[0] || 'Learner';
+  }
+
+  // Fetch the latest roadmap directly from the database
+  const rm = await getRoadmap();
+  const courseTitle = rm?.course_title || 'OpenLearning Course';
+
+  return { userName, courseTitle };
+}

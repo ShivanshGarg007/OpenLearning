@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getRoadmap, getProgress } from '@/lib/learningStorage';
+import { getRoadmap, getProgress, getCertificateData } from '@/lib/learningStorage';
+import { generateCertificate } from '@/lib/certificateGenerator';
 
 function getUserDisplayInfo() {
   try {
@@ -47,6 +48,7 @@ export default function Dashboard() {
     learningStreak: 0,
     certificates: 0,
   });
+  const [isGeneratingCertificate, setIsGeneratingCertificate] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -151,12 +153,33 @@ export default function Dashboard() {
             </div>
 
             <div className="flex flex-wrap gap-4">
-              <button
-                className="bg-[var(--color-primary)] text-[var(--color-on-primary)] rounded-[var(--rounded-pill)] px-6 py-3 text-sm font-medium hover:bg-[var(--color-primary-active)] transition-colors flex items-center gap-2"
-                onClick={() => navigate('/video-player')}
-              >
-                Resume Learning
-              </button>
+              {progressPercent >= 100 && topicCount > 0 ? (
+                <button
+                  className="bg-[#44A194] text-white rounded-[var(--rounded-pill)] px-6 py-3 text-sm font-medium hover:bg-[#3b8c80] transition-colors flex items-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-not-allowed"
+                  onClick={async () => {
+                    setIsGeneratingCertificate(true);
+                    try {
+                      const data = await getCertificateData();
+                      generateCertificate(toTitle(data.userName), data.courseTitle);
+                    } catch (err) {
+                      console.error("Failed to generate certificate", err);
+                    } finally {
+                      setIsGeneratingCertificate(false);
+                    }
+                  }}
+                  disabled={isGeneratingCertificate}
+                >
+                  <span className="material-symbols-outlined text-[18px]">workspace_premium</span>
+                  {isGeneratingCertificate ? 'Generating...' : 'Download Certificate'}
+                </button>
+              ) : (
+                <button
+                  className="bg-[var(--color-primary)] text-[var(--color-on-primary)] rounded-[var(--rounded-pill)] px-6 py-3 text-sm font-medium hover:bg-[var(--color-primary-active)] transition-colors flex items-center gap-2"
+                  onClick={() => navigate('/video-player')}
+                >
+                  Resume Learning
+                </button>
+              )}
               <button
                 className="bg-transparent border border-[var(--color-hairline-strong)] text-[var(--color-ink)] rounded-[var(--rounded-pill)] px-6 py-3 text-sm font-medium hover:bg-[var(--color-surface-strong)] transition-colors"
                 onClick={() => navigate('/roadmap')}
