@@ -1,9 +1,11 @@
 import os
+import json
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 from typing import List
+from openai import AsyncOpenAI
 
 # Load environment variables from .env file
 load_dotenv()
@@ -37,10 +39,45 @@ class CourseRoadmap(BaseModel):
 
 structured_llm = llm.with_structured_output(CourseRoadmap)
 
+_SYLLABUS_SYSTEM = """You are an elite curriculum architect.
+Return a practical, industry-focused roadmap as JSON matching this schema exactly:
+{"course_title":"...","estimated_difficulty":"Beginner|Intermediate|Advanced","modules":[{"module_title":"...","topics":[{"title":"...","description":"...","youtube_search_query":"...","bonus_content":false,"transcription":"..."}]}]}
+Rules:
+1) Output 4-6 modules, each with 3-6 topics.
+2) Topic descriptions: 3-4 paragraphs, in-depth.
+3) bonus_content=true only for AI-added bridge topics.
+4) youtube_search_query optimized for long-form tutorials.
+5) transcription: minimum 150 words per topic.
+6) Return ONLY valid JSON, no markdown fences."""
+
+async def _groq_generate_syllabus(topic: str) -> dict:
+    """Fallback: call Groq with two key attempts."""
+    keys = [k for k in [os.getenv("GROQ_API_KEY"), os.getenv("GROQ_API_KEY1")] if k]
+    last_err = None
+    for key in keys:
+        try:
+            client = AsyncOpenAI(api_key=key, base_url="https://api.groq.com/openai/v1")
+            resp = await client.chat.completions.create(
+                model="llama-3.3-70b-versatile",
+                messages=[
+                    {"role": "system", "content": _SYLLABUS_SYSTEM},
+                    {"role": "user", "content": f"Create a complete learning roadmap for: {topic}"},
+                ],
+                temperature=0.4,
+                response_format={"type": "json_object"},
+            )
+            data = json.loads(resp.choices[0].message.content)
+            return CourseRoadmap(**data).model_dump()
+        except Exception as e:
+            last_err = e
+            print(f"[llm_service] Groq key failed: {e}")
+    raise RuntimeError(f"All Groq keys failed: {last_err}")
+
 async def generate_syllabus(topic: str) -> dict:
     """
     Generate a structured roadmap for a topic so frontend pages can render
     real modules/topics without hardcoded placeholder content.
+    Falls back to Groq if Gemini fails.
     """
     prompt = ChatPromptTemplate.from_messages([
         (
@@ -59,6 +96,10 @@ Rules:
         ("human", "Create a complete learning roadmap for: {topic}"),
     ])
 
-    chain = prompt | structured_llm
-    result = await chain.ainvoke({"topic": topic})
-    return result.model_dump()
+    try:
+        chain = prompt | structured_llm
+        result = await chain.ainvoke({"topic": topic})
+        return result.model_dump()
+    except Exception as e:
+        print(f"[llm_service] Gemini failed: {e}. Falling back to Groq...")
+        return await _groq_generate_syllabus(topic)

@@ -44,6 +44,49 @@ const quizModel = genAI.getGenerativeModel({
     },
 });
 
+// Groq fallback: tries GROQ_API_KEY then GROQ_API_KEY1 via OpenAI-compatible API
+const GROQ_KEYS = [process.env.GROQ_API_KEY, process.env.GROQ_API_KEY1].filter(Boolean);
+async function groqGenerate(systemPrompt, userPrompt, json = false) {
+    let lastErr;
+    for (const key of GROQ_KEYS) {
+        try {
+            const body = {
+                model: 'llama-3.3-70b-versatile',
+                messages: [
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: userPrompt },
+                ],
+                temperature: 0.4,
+                max_tokens: 4096,
+            };
+            if (json) body.response_format = { type: 'json_object' };
+            const r = await axios.post('https://api.groq.com/openai/v1/chat/completions', body, {
+                headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            });
+            return r.data.choices[0].message.content;
+        } catch (e) {
+            lastErr = e;
+            console.error('[Groq] key failed:', e.message);
+        }
+    }
+    throw lastErr;
+}
+
+// generateContent with Groq fallback — works for both model and quizModel calls
+async function generateWithFallback(geminiModel, prompt, json = false) {
+    try {
+        const result = await geminiModel.generateContent(prompt);
+        return result.response.text();
+    } catch (e) {
+        console.error('[Gemini] failed, trying Groq:', e.message);
+        const sys = json
+            ? 'You are a helpful AI. Return ONLY valid JSON matching the exact format requested.'
+            : 'You are a helpful AI tutor. Answer clearly and in detail.';
+        return groqGenerate(sys, prompt, json);
+    }
+}
+
+
 // --- ROUTES ---
 
 // 1. Email/Password Signup
@@ -117,8 +160,7 @@ Student Question: ${question}
 
 Please provide a helpful, detailed answer:`;
 
-        const result = await model.generateContent(fullPrompt);
-        const answer = result.response.text();
+        const answer = await generateWithFallback(model, fullPrompt);
 
         res.status(200).json({ answer });
     } catch (error) {
@@ -166,8 +208,7 @@ ${transcription}
 
 Now generate exactly 5 academic multiple choice questions. Return ONLY valid JSON in the format specified above. Do not include any other text.`;
 
-        const result = await quizModel.generateContent(fullPrompt);
-        const responseText = result.response.text();
+        const responseText = await generateWithFallback(quizModel, fullPrompt, true);
 
         let quizData;
         try {
@@ -247,8 +288,7 @@ ${transcription}
 
 Now generate 8 to 12 flashcards. Return ONLY valid JSON in the format specified above.`;
 
-        const result = await quizModel.generateContent(fullPrompt);
-        const responseText = result.response.text();
+        const responseText = await generateWithFallback(quizModel, fullPrompt, true);
 
         let cardData;
         try {
@@ -319,8 +359,7 @@ ${transcription}
 
 Return ONLY valid JSON in the format specified above.`;
 
-        const result = await quizModel.generateContent(fullPrompt);
-        const responseText = result.response.text();
+        const responseText = await generateWithFallback(quizModel, fullPrompt, true);
 
         let guideData;
         try {
@@ -373,11 +412,17 @@ app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
             });
             sttForm.append('model', 'whisper-large-v3-turbo');
 
-            const groqKey = process.env.GROQ_API_KEY;
-            const sttRes = await axios.post('https://api.groq.com/openai/v1/audio/transcriptions', sttForm, {
-                headers: { 'Authorization': `Bearer ${groqKey}`, ...sttForm.getHeaders() },
-            });
-            userText = sttRes.data.text?.trim();
+            let sttErr;
+            for (const key of GROQ_KEYS) {
+                try {
+                    const sttRes = await axios.post('https://api.groq.com/openai/v1/audio/transcriptions', sttForm, {
+                        headers: { 'Authorization': `Bearer ${key}`, ...sttForm.getHeaders() },
+                    });
+                    userText = sttRes.data.text?.trim();
+                    break;
+                } catch (e) { sttErr = e; console.error('[Voice] STT key failed:', e.message); }
+            }
+            if (!userText && sttErr) throw sttErr;
             console.log('[Voice] Transcribed:', userText);
         } else {
             console.log('[Voice] Received text directly:', userText);
@@ -385,21 +430,11 @@ app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
 
         if (!userText) return res.status(400).json({ error: 'Could not transcribe audio' });
 
-        // Step 2: Groq LLM — generate AI response
-        const groqKey = process.env.GROQ_API_KEY;
+        // Step 2: Groq LLM — generate AI response (with key fallback)
         const systemPrompt = context || 'You are a helpful AI tutor. Answer concisely in 2-3 sentences.';
-        const llmRes = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
-            model: 'openai/gpt-oss-120b',
-            messages: [
-                { role: 'system', content: systemPrompt },
-                { role: 'user', content: userText },
-            ],
-            max_tokens: 200,
-        }, {
-            headers: { 'Authorization': `Bearer ${groqKey}`, 'Content-Type': 'application/json' },
-        });
-        const aiText = llmRes.data.choices[0].message.content.trim();
+        const aiText = await groqGenerate(systemPrompt, userText);
         console.log('[Voice] AI Response:', aiText);
+
 
         // Step 3: ElevenLabs TTS — convert AI response to speech and stream back
         const ttsRes = await axios.post(

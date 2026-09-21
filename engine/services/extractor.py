@@ -1,6 +1,8 @@
 import sys
 import asyncio
 import re
+import json
+import os
 from urllib.parse import urlsplit, urlunsplit
 import httpx
 from bs4 import BeautifulSoup
@@ -10,6 +12,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from dotenv import load_dotenv
 from crawl4ai import AsyncWebCrawler, BrowserConfig, CrawlerRunConfig, CacheMode
+from openai import AsyncOpenAI
 
 load_dotenv()
 
@@ -165,7 +168,40 @@ async def extract_roadmap_from_url(url: str):
         ("human", "Extract and enhance the roadmap from the following webpage content:\n\n{content}")
     ])
 
-    chain = prompt | structured_llm
-    result = await chain.ainvoke({"content": page_content})
+    try:
+        chain = prompt | structured_llm
+        result = await chain.ainvoke({"content": page_content})
+        return _normalize_roadmap(result.model_dump())
+    except Exception as e:
+        print(f"[extractor] Gemini failed: {e}. Falling back to Groq...")
+        return await _groq_extract_roadmap(page_content)
 
-    return _normalize_roadmap(result.model_dump())
+
+_EXTRACTOR_SYSTEM = """You are an elite curriculum architect and auditor extracting a course syllabus from webpage text.
+Return JSON matching this schema exactly:
+{"course_title":"...","estimated_difficulty":"Beginner|Intermediate|Advanced","modules":[{"module_title":"...","topics":[{"title":"...","description":"...","youtube_search_query":"...","bonus_content":false}]}]}
+Rules: 5-8 modules, 3-6 topics each. Remove junk. Add bridge topics (bonus_content=true). Deduplicate. Return ONLY valid JSON."""
+
+async def _groq_extract_roadmap(page_content: str) -> dict:
+    """Fallback extractor using Groq with two key attempts."""
+    keys = [k for k in [os.getenv("GROQ_API_KEY"), os.getenv("GROQ_API_KEY1")] if k]
+    last_err = None
+    for key in keys:
+        try:
+            client = AsyncOpenAI(api_key=key, base_url="https://api.groq.com/openai/v1")
+            # Groq has token limits; truncate content to ~6000 chars
+            resp = await client.chat.completions.create(
+                model="llama-3.3-70b-versatile",
+                messages=[
+                    {"role": "system", "content": _EXTRACTOR_SYSTEM},
+                    {"role": "user", "content": f"Extract and enhance the roadmap from:\n\n{page_content[:6000]}"},
+                ],
+                temperature=0.2,
+                response_format={"type": "json_object"},
+            )
+            data = json.loads(resp.choices[0].message.content)
+            return _normalize_roadmap(data)
+        except Exception as ex:
+            last_err = ex
+            print(f"[extractor] Groq key failed: {ex}")
+    raise RuntimeError(f"All Groq keys failed: {last_err}")
