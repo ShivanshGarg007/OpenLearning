@@ -16,16 +16,16 @@ const port = process.env.PORT || 3000;
 
 // Middleware
 app.use(cors({
-  origin: function(origin, callback) {
-    const allowed = [
-      process.env.FRONTEND_URL || 'http://localhost:5173',
-      /\.vercel\.app$/,
-    ];
-    if (!origin) return callback(null, true); // allow non-browser (curl/Postman)
-    const ok = allowed.some(p => typeof p === 'string' ? p === origin : p.test(origin));
-    callback(ok ? null : new Error('CORS not allowed'), ok);
-  },
-  credentials: true,
+    origin: function (origin, callback) {
+        const allowed = [
+            process.env.FRONTEND_URL || 'http://localhost:5173',
+            /\.vercel\.app$/,
+        ];
+        if (!origin) return callback(null, true); // allow non-browser (curl/Postman)
+        const ok = allowed.some(p => typeof p === 'string' ? p === origin : p.test(origin));
+        callback(ok ? null : new Error('CORS not allowed'), ok);
+    },
+    credentials: true,
 }));
 app.use(bodyParser.json());
 
@@ -49,7 +49,7 @@ const quizModel = genAI.getGenerativeModel({
 // 1. Email/Password Signup
 app.post('/auth/signup', async (req, res) => {
     const { email, password } = req.body;
-    
+
     const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -78,7 +78,7 @@ app.get('/auth/oauth/:provider', async (req, res) => {
     const requestedNext = req.query.next;
     const frontendBaseUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
     const nextPath = typeof requestedNext === 'string' && requestedNext.startsWith('/') ? requestedNext : '/dashboard';
-    
+
     const { data, error } = await supabase.auth.signInWithOAuth({
         provider: provider,
         options: {
@@ -208,7 +208,152 @@ Now generate exactly 5 academic multiple choice questions. Return ONLY valid JSO
     }
 });
 
-// 6. Voice Chat — ElevenLabs STT + Gemini AI + ElevenLabs TTS pipeline
+// 6. Flashcard Generator — Generate flashcards from transcription
+app.post('/api/flashcards/generate', async (req, res) => {
+    try {
+        const { transcription, topicTitle } = req.body;
+
+        if (!transcription || !topicTitle) {
+            return res.status(400).json({ error: 'Transcription and topic title are required' });
+        }
+
+        const fullPrompt = `You are an expert educational content creator. Generate 8 to 12 high-quality flashcards based on the provided content. Each flashcard should help a student memorize and understand key concepts.
+
+REQUIREMENTS:
+1. All flashcards must be based on the provided content.
+2. The "front" should be a clear question, term, or concept prompt.
+3. The "back" should be a concise but complete answer or explanation (2-4 sentences max).
+4. Assign a difficulty level to each card: "easy", "medium", or "hard".
+5. Cover the most important concepts from the content.
+6. Make flashcards progressively more challenging.
+7. Include a mix of definition-style, concept-understanding, and application-style cards.
+
+Return the response in this exact JSON format:
+{
+  "flashcards": [
+    {
+      "id": 1,
+      "front": "Question or term on the front of the card",
+      "back": "Answer or explanation on the back of the card",
+      "difficulty": "easy"
+    }
+  ]
+}
+
+Content for Topic: ${topicTitle}
+${transcription}
+
+---
+
+Now generate 8 to 12 flashcards. Return ONLY valid JSON in the format specified above.`;
+
+        const result = await quizModel.generateContent(fullPrompt);
+        const responseText = result.response.text();
+
+        let cardData;
+        try {
+            const jsonText = responseText.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+            cardData = JSON.parse(jsonText);
+        } catch (parseError) {
+            console.error('Invalid flashcard JSON from Gemini:', parseError.message);
+            return res.status(502).json({ error: 'The AI returned invalid flashcard data. Please try again.' });
+        }
+
+        const flashcards = Array.isArray(cardData.flashcards)
+            ? cardData.flashcards
+                .filter(c => c && typeof c.front === 'string' && typeof c.back === 'string')
+                .slice(0, 12)
+                .map((c, i) => ({
+                    id: c.id || i + 1,
+                    front: c.front.trim(),
+                    back: c.back.trim(),
+                    difficulty: ['easy', 'medium', 'hard'].includes(c.difficulty) ? c.difficulty : 'medium',
+                }))
+            : [];
+
+        if (flashcards.length === 0) {
+            return res.status(502).json({ error: 'The AI returned no usable flashcards. Please try again.' });
+        }
+
+        res.status(200).json({ flashcards });
+    } catch (error) {
+        console.error('Flashcard generation error:', error);
+        res.status(500).json({ error: 'Failed to generate flashcards' });
+    }
+});
+
+// 7. Study Guide Generator — NotebookLM-style briefing doc
+app.post('/api/study-guide/generate', async (req, res) => {
+    try {
+        const { transcription, topicTitle } = req.body;
+
+        if (!transcription || !topicTitle) {
+            return res.status(400).json({ error: 'Transcription and topic title are required' });
+        }
+
+        const fullPrompt = `You are an expert educational content synthesizer, similar to Google NotebookLM. Create a comprehensive study guide based on the provided content.
+
+REQUIREMENTS:
+1. Extract 4-6 key topics/concepts from the content, each with a brief explanation (1-2 sentences).
+2. Write a clear, well-structured summary of the content (2-3 paragraphs).
+3. Generate 3 thought-provoking follow-up questions that would help a student deepen their understanding.
+
+Return the response in this exact JSON format:
+{
+  "keyTopics": [
+    {
+      "title": "Concept Name",
+      "explanation": "Brief explanation of the concept"
+    }
+  ],
+  "summary": "A 2-3 paragraph summary of the content...",
+  "suggestedQuestions": [
+    "Question that helps deepen understanding?"
+  ]
+}
+
+Content for Topic: ${topicTitle}
+${transcription}
+
+---
+
+Return ONLY valid JSON in the format specified above.`;
+
+        const result = await quizModel.generateContent(fullPrompt);
+        const responseText = result.response.text();
+
+        let guideData;
+        try {
+            const jsonText = responseText.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+            guideData = JSON.parse(jsonText);
+        } catch (parseError) {
+            console.error('Invalid study guide JSON from Gemini:', parseError.message);
+            return res.status(502).json({ error: 'The AI returned invalid study guide data. Please try again.' });
+        }
+
+        const keyTopics = Array.isArray(guideData.keyTopics)
+            ? guideData.keyTopics
+                .filter(t => t && typeof t.title === 'string')
+                .map(t => ({ title: t.title.trim(), explanation: String(t.explanation || '').trim() }))
+            : [];
+
+        const summary = typeof guideData.summary === 'string' ? guideData.summary.trim() : '';
+        const suggestedQuestions = Array.isArray(guideData.suggestedQuestions)
+            ? guideData.suggestedQuestions.filter(q => typeof q === 'string').map(q => q.trim())
+            : [];
+
+        if (!summary && keyTopics.length === 0) {
+            return res.status(502).json({ error: 'The AI returned an empty study guide. Please try again.' });
+        }
+
+        res.status(200).json({ keyTopics, summary, suggestedQuestions });
+    } catch (error) {
+        console.error('Study guide generation error:', error);
+        res.status(500).json({ error: 'Failed to generate study guide' });
+    }
+});
+
+// 8. Voice Chat — ElevenLabs STT + Gemini AI + ElevenLabs TTS pipeline
 app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
     try {
         const { context, text } = req.body;

@@ -3,7 +3,7 @@ import { Send, AlertCircle, Bot, User } from 'lucide-react';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
-export default function ChatBot({ transcription, topicTitle }) {
+export default function ChatBot({ transcription, topicTitle, initialQuestion }) {
   const [messages, setMessages] = useState([
     {
       id: 1,
@@ -28,6 +28,11 @@ export default function ChatBot({ transcription, topicTitle }) {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Pre-fill input when an external question is passed (e.g. from Study Guide)
+  useEffect(() => {
+    if (initialQuestion) setInput(initialQuestion);
+  }, [initialQuestion]);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();

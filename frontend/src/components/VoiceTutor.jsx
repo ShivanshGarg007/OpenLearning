@@ -17,28 +17,28 @@ const STATUS_LABEL = {
 const LOTTIE_SPEED = { idle: 0.4, recording: 1.0, processing: 0.5, speaking: 1.2, error: 0.2 };
 
 const GLOW = {
-  idle:       { r: 68,  g: 161, b: 148, base: 0.12 },
-  recording:  { r: 83,  g: 125, b: 150, base: 0.35 },
-  processing: { r: 68,  g: 161, b: 148, base: 0.20 },
-  speaking:   { r: 83,  g: 125, b: 150, base: 0.40 },
-  error:      { r: 220, g: 38,  b: 38,  base: 0.18 },
+  idle: { r: 68, g: 161, b: 148, base: 0.12 },
+  recording: { r: 83, g: 125, b: 150, base: 0.35 },
+  processing: { r: 68, g: 161, b: 148, base: 0.20 },
+  speaking: { r: 83, g: 125, b: 150, base: 0.40 },
+  error: { r: 220, g: 38, b: 38, base: 0.18 },
 };
 
 const BARS = [0.3, 0.6, 1.0, 0.6, 0.3, 0.5, 0.8, 0.5, 0.3, 0.6];
 
 export default function VoiceTutor({ onClose }) {
-  const [status, setStatus]       = useState('idle');
+  const [status, setStatus] = useState('idle');
   const [transcript, setTranscript] = useState('');
   const [aiResponse, setAiResponse] = useState('');
   const [amplitude, setAmplitude] = useState(0);
 
-  const mediaRecRef  = useRef(null);
-  const chunksRef    = useRef([]);
-  const audioRef     = useRef(null);
-  const audioCtxRef  = useRef(null);
-  const analyserRef  = useRef(null);
-  const rafRef       = useRef(null);
-  const ampRef       = useRef(0);
+  const mediaRecRef = useRef(null);
+  const chunksRef = useRef([]);
+  const audioRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const analyserRef = useRef(null);
+  const rafRef = useRef(null);
+  const ampRef = useRef(0);
 
   const topicInfo = JSON.parse(localStorage.getItem('current_topic') || '{}');
 
@@ -64,7 +64,7 @@ export default function VoiceTutor({ onClose }) {
     analyserRef.current = null;
     ampRef.current = 0;
     setAmplitude(0);
-    if (audioCtxRef.current?.state !== 'closed') audioCtxRef.current?.close().catch(() => {});
+    if (audioCtxRef.current?.state !== 'closed') audioCtxRef.current?.close().catch(() => { });
     audioCtxRef.current = null;
   }, []);
 
@@ -148,9 +148,9 @@ export default function VoiceTutor({ onClose }) {
 
   const g = GLOW[status];
   const glowOpacity = Math.min(g.base + amplitude * 0.45, 0.85);
-  const glowSize    = 160 + amplitude * 100;
-  const waveActive  = status === 'recording' || status === 'speaking';
-  const waveColor   = status === 'speaking' ? '#44A194' : '#537D96';
+  const glowSize = 160 + amplitude * 100;
+  const waveActive = status === 'recording' || status === 'speaking';
+  const waveColor = status === 'speaking' ? '#44A194' : '#537D96';
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-md z-50 flex items-center justify-center p-4 sm:p-6">
@@ -162,7 +162,7 @@ export default function VoiceTutor({ onClose }) {
         className="bg-[#F4F0E4] rounded-[24px] w-full max-w-lg shadow-2xl overflow-hidden border border-[#E5E1D6] flex flex-col max-h-[90vh]"
       >
         <div className="p-6 sm:p-8 flex flex-col gap-6">
-          
+
           {/* Header */}
           <div className="flex justify-between items-start shrink-0">
             <div>
@@ -250,7 +250,7 @@ export default function VoiceTutor({ onClose }) {
 
           {/* Controls Area */}
           <div className="shrink-0 flex flex-col gap-4 pt-2">
-            
+
             {/* Waveform */}
             <div className="flex items-center justify-center gap-1.5" style={{ height: 24 }}>
               {BARS.map((rel, i) => {
