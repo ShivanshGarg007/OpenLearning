@@ -27,6 +27,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.get("/health")
+async def health_check():
+    from datetime import datetime
+    return {"status": "ok", "service": "engine", "timestamp": datetime.utcnow().isoformat() + "Z"}
+
 class TopicRequest(BaseModel):
     topic: str
     language: str | None = None

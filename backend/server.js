@@ -119,6 +119,11 @@ async function generateWithFallback(geminiModel, prompt, json = false, maxTokens
 
 // --- ROUTES ---
 
+// Health Check for UptimeRobot
+app.get('/health', (req, res) => {
+    res.status(200).json({ status: 'ok', service: 'backend', timestamp: new Date().toISOString() });
+});
+
 // 1. Email/Password Signup
 app.post('/auth/signup', async (req, res) => {
     const { email, password } = req.body;
