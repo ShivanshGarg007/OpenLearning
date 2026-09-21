@@ -102,11 +102,8 @@ def _normalize_url(raw_url: str) -> str:
     return urlunsplit((parts.scheme, parts.netloc, parts.path, parts.query, ""))
 
 async def _fetch_fallback_content(url: str) -> str:
-    headers = {
-        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-        "Accept-Language": "en-US,en;q=0.9",
-    }
-    async with httpx.AsyncClient(timeout=30, follow_redirects=True, headers=headers) as client:
+    from curl_cffi.requests import AsyncSession
+    async with AsyncSession(impersonate="chrome120", timeout=30) as client:
         response = await client.get(url)
         response.raise_for_status()
         soup = BeautifulSoup(response.text, "html.parser")

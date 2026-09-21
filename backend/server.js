@@ -432,9 +432,20 @@ app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
         // Keep context short + cap output: voice is 2-3 sentences, not an essay
         const rawContext = context || '';
         const trimmedContext = rawContext.slice(0, 600);
-        const fullPrompt = trimmedContext
-            ? `You are a focused AI tutor. Answer ONLY based on this topic context. Keep your answer to 2-3 sentences.\n\nContext: ${trimmedContext}\n\nStudent Question: ${userText}`
-            : `You are a helpful AI tutor. Answer concisely in 2-3 sentences.\n\nStudent Question: ${userText}`;
+        const courseContext = trimmedContext || 'a general learning course';
+        const fullPrompt = `You are a focused AI tutor for a student studying the following course.
+
+Course outline/Topic:
+${courseContext}
+
+STRICT RULES:
+1. Answer ONLY questions that are related to the topics/outline above.
+2. If the question is completely unrelated to the course domain, reply EXACTLY: "I can only help with topics in your current course."
+3. Keep your answer conversational, educational, and strictly 2-3 sentences max.
+
+Student Question: ${userText}
+
+Answer:`;
         const aiText = await generateWithFallback(proModel, fullPrompt, false, 300);
         console.log('[Voice] AI Response:', aiText);
 
