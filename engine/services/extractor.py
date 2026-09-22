@@ -142,13 +142,13 @@ def run_crawler_in_thread(url: str) -> str:
 async def extract_roadmap_from_url(url: str):
     """Passes the isolated crawler to FastAPI and uses Gemini to extract the syllabus."""
     normalized_url = _normalize_url(url)
-    print(f"\n🚀 Launching isolated headless browser to scrape: {normalized_url}...")
+    print(f"\n[START] Launching isolated headless browser to scrape: {normalized_url}...")
     try:
         page_content = await asyncio.to_thread(run_crawler_in_thread, normalized_url)
     except Exception as error:
-        print(f"⚠️  Crawler failed: {error}. Falling back to direct fetch...")
+        print(f"[WARN] Crawler failed: {error}. Falling back to direct fetch...")
         page_content = await _fetch_fallback_content(normalized_url)
-    print("✅ Content scraped successfully! Handing off to Gemini for Auditing...")
+    print("[SUCCESS] Content scraped successfully! Handing off to Gemini for Auditing...")
 
     # 👇 NEW PROMPT LOGIC ADDED HERE
     prompt = ChatPromptTemplate.from_messages([

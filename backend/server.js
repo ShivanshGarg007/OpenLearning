@@ -267,6 +267,68 @@ Generate exactly 5 questions now:`;
     }
 });
 
+// 5b. Interview Questions Generator
+app.post('/api/interview-questions/generate', async (req, res) => {
+    try {
+        const { topicTitle, isDSA } = req.body;
+
+        if (!topicTitle) {
+            return res.status(400).json({ error: 'Topic title is required' });
+        }
+
+        const dsaRequirement = isDSA ? '\n4. Since this is a DSA topic, include a relevant LeetCode link for the question if applicable (e.g. "https://leetcode.com/problems/...").' : '';
+        const dsaJson = isDSA ? ',"leetcodeLink":"https://leetcode.com/problems/..."' : '';
+
+        const fullPrompt = `You are an expert technical interviewer. Generate 5 to 7 highly-asked interview questions specifically related to the topic: "${topicTitle}".
+
+REQUIREMENTS:
+1. Questions must be common in technical interviews.
+2. Provide a clear, detailed, and optimal answer for each question.
+3. Include both theoretical and coding/algorithmic questions if applicable.${dsaRequirement}
+
+Return ONLY this exact JSON format, no other text:
+{"questions":[{"id":1,"question":"Question text?","answer":"Detailed answer."${dsaJson}}]}
+
+Generate questions now:`;
+
+        const responseText = await generateWithFallback(quizModel, fullPrompt, true);
+
+        let data;
+        try {
+            const jsonText = responseText.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+            data = JSON.parse(jsonText);
+        } catch (parseError) {
+            console.error('Invalid interview questions JSON:', parseError.message);
+            return res.status(502).json({ error: 'The AI returned invalid format. Please try again.' });
+        }
+
+        const questions = Array.isArray(data.questions)
+            ? data.questions
+                .filter(q => (
+                    q &&
+                    typeof q.question === 'string' &&
+                    typeof q.answer === 'string'
+                ))
+                .slice(0, 7)
+                .map((q, index) => ({
+                    id: q.id || index + 1,
+                    question: q.question.trim(),
+                    answer: q.answer.trim(),
+                    leetcodeLink: q.leetcodeLink ? String(q.leetcodeLink).trim() : undefined,
+                }))
+            : [];
+
+        if (questions.length === 0) {
+            return res.status(502).json({ error: 'The AI returned no usable questions. Please try again.' });
+        }
+
+        res.status(200).json({ questions });
+    } catch (error) {
+        console.error('Interview questions error:', error);
+        res.status(500).json({ error: 'Failed to generate interview questions' });
+    }
+});
+
 // 6. Flashcard Generator — Generate flashcards based on topic title
 app.post('/api/flashcards/generate', async (req, res) => {
     try {
