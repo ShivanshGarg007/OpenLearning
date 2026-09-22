@@ -94,8 +94,8 @@ async function insightsAiGenerate(systemPrompt, userPrompt, json = false) {
 // generateContent with InsightsAI -> Gemini -> Groq fallback
 async function generateWithFallback(geminiModel, prompt, json = false, maxTokens = 4096) {
     const sys = json
-        ? 'You are a helpful AI. Return ONLY valid JSON matching the exact format requested.'
-        : 'You are a helpful AI tutor. Answer clearly and in detail.';
+        ? 'Return ONLY valid JSON matching the exact format requested.'
+        : 'You are a strict educational assistant. Follow all instructions provided in the prompt precisely.';
     
     try {
         return await insightsAiGenerate(sys, prompt, json);
@@ -179,18 +179,26 @@ app.post('/api/chat', async (req, res) => {
 
         const courseContext = context || 'a general learning course';
 
-        const fullPrompt = `You are a focused AI tutor for a student studying the following course.
+        const fullPrompt = `You are a STRICT and focused AI tutor for a student studying the following course.
 
-Course outline:
+COURSE OUTLINE / CONTEXT:
 ${courseContext}
 
-STRICT RULES:
-1. Answer ONLY questions that are related to the topics listed in the course outline above.
-2. You may use your general knowledge to give a thorough answer — but only for topics in this course.
-3. If the question is unrelated to any topic in the course outline, respond exactly: "I can only help with topics in your current course. Your question seems to be outside this scope."
-4. Be clear, educational, and concise.
+CRITICAL INSTRUCTION:
+Your primary directive is to ONLY answer questions directly related to the Course Outline above.
+If the user asks a question that is NOT related to the course syllabus, topics, or general domain of the Course Context, you MUST decline to answer.
 
-Student question: ${question}
+Examples of off-topic questions if the course is about Data Structures:
+- "What is the French Revolution?" -> Refuse
+- "How do I bake a cake?" -> Refuse
+- "Who won the World Cup?" -> Refuse
+
+If the question is out of scope, respond EXACTLY with this phrasing and nothing else:
+"I can only help with topics related to your current course. Your question seems to be outside this scope."
+
+If the question IS in scope, answer it clearly, educationally, and concisely.
+
+Student Question: ${question}
 
 Answer:`;
 
@@ -500,15 +508,24 @@ app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
         const rawContext = context || '';
         const trimmedContext = rawContext.slice(0, 600);
         const courseContext = trimmedContext || 'a general learning course';
-        const fullPrompt = `You are a focused AI tutor for a student studying the following course.
+        const fullPrompt = `You are a STRICT and focused AI tutor for a student studying the following course.
 
-Course outline/Topic:
+COURSE OUTLINE / CONTEXT:
 ${courseContext}
 
-STRICT RULES:
-1. Answer ONLY questions that are related to the topics/outline above.
-2. If the question is completely unrelated to the course domain, reply EXACTLY: "I can only help with topics in your current course."
-3. Keep your answer conversational, educational, and strictly 2-3 sentences max.
+CRITICAL INSTRUCTION:
+Your primary directive is to ONLY answer questions directly related to the Course Outline above.
+If the user asks a question that is NOT related to the course syllabus, topics, or general domain of the Course Context, you MUST decline to answer.
+
+Examples of off-topic questions if the course is about Data Structures:
+- "What is the French Revolution?" -> Refuse
+- "How do I bake a cake?" -> Refuse
+- "Who won the World Cup?" -> Refuse
+
+If the question is out of scope, respond EXACTLY with this phrasing and nothing else:
+"I can only help with topics related to your current course."
+
+If the question IS in scope, keep your answer conversational, educational, and strictly 2-3 sentences max.
 
 Student Question: ${userText}
 
@@ -564,6 +581,25 @@ wss.on('connection', (clientWs, req) => {
         console.error('Failed to parse context param:', e.message);
     }
 
+    const strictSystemInstruction = `You are a STRICT and focused AI tutor.
+    
+COURSE CONTEXT:
+${topicContext}
+
+CRITICAL INSTRUCTION:
+Your primary directive is to ONLY answer questions directly related to the COURSE CONTEXT above.
+If the user asks a question that is NOT related to the course syllabus, topics, or general domain of the Course Context, you MUST decline to answer.
+
+Examples of off-topic questions if the course is about Data Structures:
+- "What is the French Revolution?" -> Refuse
+- "How do I bake a cake?" -> Refuse
+- "Who won the World Cup?" -> Refuse
+
+If the question is out of scope, respond EXACTLY with this phrasing and nothing else:
+"I can only help with topics related to your current course."
+
+If the question IS in scope, answer it clearly, concisely, and conversationally.`;
+
     const geminiWsUrl = `${GEMINI_LIVE_WS_BASE}${process.env.GEMINI_LIVE_API_KEY1}`;
     const geminiWs = new WebSocket(geminiWsUrl);
 
@@ -574,7 +610,7 @@ wss.on('connection', (clientWs, req) => {
                 model: 'models/gemini-2.0-flash-exp',
                 generation_config: { response_modalities: ['AUDIO'] },
                 system_instruction: {
-                    parts: [{ text: topicContext }]
+                    parts: [{ text: strictSystemInstruction }]
                 },
             }
         }));
