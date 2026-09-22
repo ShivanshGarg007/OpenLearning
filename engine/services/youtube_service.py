@@ -99,7 +99,7 @@ async def enrich_roadmap_with_videos(roadmap_data: dict, language: str = None) -
     Takes the extracted Gemini JSON, extracts all queries, 
     and fetches the YouTube videos concurrently using the unofficial scraper.
     """
-    print(f"\n🎬 Fetching YouTube videos for all topics (No API Key needed!). Language constraint: {language or 'None'}")
+    print(f"\n[VIDEO] Fetching YouTube videos for all topics (No API Key needed!). Language constraint: {language or 'None'}")
     tasks = []
     
     for module in roadmap_data.get("modules", []):

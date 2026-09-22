@@ -4,6 +4,7 @@ import ChatBot from '@/components/ChatBot';
 import QuizGenerator from '@/components/QuizGenerator';
 import Flashcards from '@/components/Flashcards';
 import StudyGuide from '@/components/StudyGuide';
+import InterviewQuestions from '@/components/InterviewQuestions';
 import { generateCertificate } from '@/lib/certificateGenerator';
 import { getUserDisplayInfo, toTitle } from '@/lib/utils';
 import { getRoadmap, getCertificateData } from '@/lib/learningStorage';
@@ -84,12 +85,15 @@ export default function VideoPlayer() {
     }
   };
 
+  const isDSACourse = /dsa|data structure|algorithm/i.test(current.roadmap?.course_title || '');
+
   const tabs = [
     { id: 'guide', label: 'Study Guide' },
     { id: 'content', label: 'Content' },
     { id: 'chat', label: 'AI Chat' },
     { id: 'quiz', label: 'Quiz' },
     { id: 'flashcards', label: 'Flashcards' },
+    { id: 'interview', label: 'Interview Prep' },
   ];
 
   const handleAskFromGuide = (question) => {
@@ -184,25 +188,27 @@ export default function VideoPlayer() {
               <button onClick={onNextVideo} disabled={current.currentIndex >= current.totalTopics - 1 || isNavigating} className="min-h-11 min-w-[118px] px-5 py-2.5 rounded-[var(--rounded-pill)] border border-[var(--color-primary)] bg-white hover:bg-[var(--color-primary-soft)] text-sm font-semibold disabled:opacity-50 transition-colors text-[var(--color-primary)] shadow-sm">
                 Next &rarr;
               </button>
-              <button 
-                onClick={async () => {
-                  setIsGeneratingCertificate(true);
-                  try {
-                    const data = await getCertificateData();
-                    generateCertificate(toTitle(data.userName), data.courseTitle);
-                  } catch (err) {
-                    console.error("Failed to generate certificate", err);
-                  } finally {
-                    setIsGeneratingCertificate(false);
-                  }
-                }} 
-                disabled={isGeneratingCertificate}
-                className="min-h-11 min-w-[118px] px-5 py-2.5 rounded-[var(--rounded-pill)] border border-[#44A194] bg-[#44A194] text-white hover:bg-[#3b8c80] text-sm font-semibold transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-                title="Download Course Certificate"
-              >
-                <span className="material-symbols-outlined text-[18px]">workspace_premium</span>
-                {isGeneratingCertificate ? 'Generating...' : 'Certificate'}
-              </button>
+              {current.currentIndex >= current.totalTopics - 1 && (
+                <button 
+                  onClick={async () => {
+                    setIsGeneratingCertificate(true);
+                    try {
+                      const data = await getCertificateData();
+                      generateCertificate(toTitle(data.userName), data.courseTitle);
+                    } catch (err) {
+                      console.error("Failed to generate certificate", err);
+                    } finally {
+                      setIsGeneratingCertificate(false);
+                    }
+                  }} 
+                  disabled={isGeneratingCertificate}
+                  className="min-h-11 min-w-[118px] px-5 py-2.5 rounded-[var(--rounded-pill)] border border-[#44A194] bg-[#44A194] text-white hover:bg-[#3b8c80] text-sm font-semibold transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                  title="Download Course Certificate"
+                >
+                  <span className="material-symbols-outlined text-[18px]">workspace_premium</span>
+                  {isGeneratingCertificate ? 'Generating...' : 'Certificate'}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -271,6 +277,11 @@ export default function VideoPlayer() {
           {activeTab === 'guide' && (
             <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
               <StudyGuide transcription={topic?.transcription || topic?.description} topicTitle={topic?.title} onAskQuestion={handleAskFromGuide} />
+            </div>
+          )}
+          {activeTab === 'interview' && (
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <InterviewQuestions topicTitle={topic?.title} isDSA={isDSACourse} />
             </div>
           )}
 
