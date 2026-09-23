@@ -55,7 +55,7 @@ python main.py
 ```
 
 ## 📚 Documentation
-For a deep dive into the architecture, product vision, and technical workflows, please see the [PROJECT_DOCUMENTATION.md](./PROJECT_DOCUMENTATION.md).
+For a deep dive into the architecture, product vision, and technical workflows, please see the [PROJECT_DOCUMENTATION.md](./memory-bank/final_docs/PROJECT_DOCUMENTATION.md).
 
 ## 🤝 Contributing
 Built for the AWS AI for Bharat Hackathon by Team Aarambh. Pull requests and community contributions are welcome!
