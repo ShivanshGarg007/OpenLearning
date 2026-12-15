@@ -565,6 +565,129 @@ Answer:`;
     }
 });
 
+// --- GOOGLE CALENDAR (lifetime access via server-held refresh token) ---
+// Reuses the same Google OAuth client as Supabase login (Client_ID/Client_Secret),
+// just with its own redirect_uri + offline access so we get a refresh_token
+// Supabase's own provider_token flow never gives us.
+const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const GOOGLE_CALENDAR_REDIRECT_URI = `${(process.env.BACKEND_URL || `http://localhost:${port}`)}/auth/google-calendar/callback`;
+
+async function requireSupabaseUser(req, res, next) {
+    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!token) return res.status(401).json({ error: 'Missing Authorization bearer token' });
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data?.user) return res.status(401).json({ error: 'Invalid or expired session' });
+    req.userId = data.user.id;
+    next();
+}
+
+// 9a. Start Google Calendar consent (offline access, so we get a refresh_token)
+app.get('/auth/google-calendar/connect', async (req, res) => {
+    const token = req.query.access_token;
+    const returnTo = typeof req.query.return_to === 'string' ? req.query.return_to : (process.env.FRONTEND_URL || 'http://localhost:5173');
+    if (!token) return res.status(401).json({ error: 'Missing access_token' });
+
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data?.user) return res.status(401).json({ error: 'Invalid or expired session' });
+
+    const state = Buffer.from(JSON.stringify({ userId: data.user.id, returnTo })).toString('base64url');
+    const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    authUrl.searchParams.set('client_id', process.env.Client_ID);
+    authUrl.searchParams.set('redirect_uri', GOOGLE_CALENDAR_REDIRECT_URI);
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('scope', 'https://www.googleapis.com/auth/calendar.events');
+    authUrl.searchParams.set('access_type', 'offline');
+    authUrl.searchParams.set('prompt', 'consent'); // forces a refresh_token every time
+    authUrl.searchParams.set('state', state);
+
+    res.redirect(authUrl.toString());
+});
+
+// 9b. Google redirects here with a code; exchange it for a refresh_token and store it
+app.get('/auth/google-calendar/callback', async (req, res) => {
+    const { code, state } = req.query;
+    let userId, returnTo;
+    try {
+        ({ userId, returnTo } = JSON.parse(Buffer.from(state, 'base64url').toString('utf8')));
+    } catch {
+        return res.status(400).send('Invalid state');
+    }
+
+    try {
+        const { data: tokenData } = await axios.post(GOOGLE_TOKEN_URL, new URLSearchParams({
+            code,
+            client_id: process.env.Client_ID,
+            client_secret: process.env.Client_Secret,
+            redirect_uri: GOOGLE_CALENDAR_REDIRECT_URI,
+            grant_type: 'authorization_code',
+        }));
+
+        if (!tokenData.refresh_token) {
+            // Happens if the user already granted consent before without `prompt=consent` sticking.
+            throw new Error('Google did not return a refresh_token. Revoke access at https://myaccount.google.com/permissions and try again.');
+        }
+
+        const { error: upsertError } = await supabase
+            .from('google_calendar_tokens')
+            .upsert({ user_id: userId, refresh_token: tokenData.refresh_token, updated_at: new Date().toISOString() });
+        if (upsertError) throw upsertError;
+
+        res.redirect(`${returnTo}${returnTo.includes('?') ? '&' : '?'}calendar_import=1`);
+    } catch (error) {
+        console.error('[Calendar] OAuth callback failed:', error.response?.data || error.message);
+        res.redirect(`${returnTo}${returnTo.includes('?') ? '&' : '?'}calendar_error=1`);
+    }
+});
+
+// 9c. Create calendar events using the stored refresh_token — frontend never sees a Google token
+app.post('/api/calendar/events', requireSupabaseUser, async (req, res) => {
+    const { events } = req.body;
+    if (!Array.isArray(events) || events.length === 0) {
+        return res.status(400).json({ error: 'events[] is required' });
+    }
+
+    const { data: tokenRow, error: lookupError } = await supabase
+        .from('google_calendar_tokens')
+        .select('refresh_token')
+        .eq('user_id', req.userId)
+        .maybeSingle();
+    if (lookupError) return res.status(500).json({ error: lookupError.message });
+    if (!tokenRow) return res.status(428).json({ error: 'not_connected' });
+
+    let accessToken;
+    try {
+        const { data: tokenData } = await axios.post(GOOGLE_TOKEN_URL, new URLSearchParams({
+            refresh_token: tokenRow.refresh_token,
+            client_id: process.env.Client_ID,
+            client_secret: process.env.Client_Secret,
+            grant_type: 'refresh_token',
+        }));
+        accessToken = tokenData.access_token;
+    } catch (error) {
+        // invalid_grant = refresh_token was revoked by the user in their Google account; must reconnect.
+        if (error.response?.data?.error === 'invalid_grant') {
+            await supabase.from('google_calendar_tokens').delete().eq('user_id', req.userId);
+            return res.status(428).json({ error: 'not_connected' });
+        }
+        console.error('[Calendar] Refresh-token exchange failed:', error.response?.data || error.message);
+        return res.status(502).json({ error: 'Failed to refresh Google access token' });
+    }
+
+    try {
+        let created = 0;
+        for (const event of events) {
+            await axios.post('https://www.googleapis.com/calendar/v3/calendars/primary/events', event, {
+                headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+            });
+            created++;
+        }
+        res.status(200).json({ success: true, created });
+    } catch (error) {
+        console.error('[Calendar] Event creation failed:', error.response?.data || error.message);
+        res.status(502).json({ error: 'Failed to create calendar events' });
+    }
+});
+
 // --- HTTP SERVER (supports WebSocket upgrade) ---
 const server = http.createServer(app);
 

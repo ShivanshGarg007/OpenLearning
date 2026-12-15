@@ -2,6 +2,17 @@ import asyncio
 import re
 import urllib.parse
 import requests
+import httpx
+
+# ponytail: youtubesearchpython==1.6.6 still calls httpx.get/post(proxies=...), a kwarg
+# httpx removed in 0.28. Can't pin httpx down since google-genai requires >=0.28.1.
+# Shim strips the dead kwarg (no HTTP_PROXY/HTTPS_PROXY used here anyway).
+# Upgrade path: drop this once youtubesearchpython ships an httpx>=0.28-compatible release.
+_orig_get, _orig_post, _OrigAsyncClient = httpx.get, httpx.post, httpx.AsyncClient
+httpx.get = lambda *a, **kw: _orig_get(*a, **{k: v for k, v in kw.items() if k != "proxies"})
+httpx.post = lambda *a, **kw: _orig_post(*a, **{k: v for k, v in kw.items() if k != "proxies"})
+httpx.AsyncClient = lambda *a, **kw: _OrigAsyncClient(*a, **{k: v for k, v in kw.items() if k != "proxies"})
+
 from youtubesearchpython import VideosSearch
 
 _YT_HEADERS = {

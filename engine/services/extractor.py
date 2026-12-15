@@ -125,7 +125,7 @@ def run_crawler_in_thread(url: str) -> str:
     
     async def _crawl():
         browser_config = BrowserConfig(headless=True)
-        run_config = CrawlerRunConfig(cache_mode=CacheMode.BYPASS)
+        run_config = CrawlerRunConfig(cache_mode=CacheMode.ENABLED)
         
         async with AsyncWebCrawler(config=browser_config) as crawler:
             result = await crawler.arun(url=url, config=run_config)

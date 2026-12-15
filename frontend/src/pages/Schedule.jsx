@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getRoadmap } from '@/lib/learningStorage';
 import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
+import { AUTH_API_BASE } from '@/lib/api';
 
 export default function Schedule() {
   const [roadmap, setRoadmap] = useState(null);
@@ -93,9 +94,9 @@ export default function Schedule() {
     return schedule;
   };
 
-  const createCalendarEvents = async (schedule, providerToken) => {
+  const buildCalendarEvents = (schedule) => {
     const [hours, minutes] = timeSlot.split(':').map(Number);
-    const events = schedule.flatMap((dayData, dayIndex) => dayData.topics.map((topic, topicIndex) => {
+    return schedule.flatMap((dayData, dayIndex) => dayData.topics.map((topic, topicIndex) => {
       const start = new Date(dayData.date);
       start.setHours(hours + topicIndex, minutes, 0, 0);
       const end = new Date(start);
@@ -107,21 +108,27 @@ export default function Schedule() {
         end: { dateTime: end.toISOString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
       };
     }));
+  };
 
-    for (const event of events) {
-      const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${providerToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(event),
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error?.message || `Calendar event creation failed (${response.status})`);
-      }
-    }
+  // Posts to our own backend, which holds a long-lived Google refresh_token server-side.
+  // Returns 'not_connected' if the user hasn't granted (or has revoked) calendar access yet.
+  const createCalendarEvents = async (schedule, accessToken) => {
+    const events = buildCalendarEvents(schedule);
+    const response = await fetch(`${AUTH_API_BASE}/api/calendar/events`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ events }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 428 || data.error === 'not_connected') return 'not_connected';
+    if (!response.ok) throw new Error(data.error || `Calendar event creation failed (${response.status})`);
+    return 'synced';
+  };
+
+  const redirectToGoogleCalendarConsent = (accessToken) => {
+    const returnTo = `${window.location.origin}/schedule`;
+    const connectUrl = `${AUTH_API_BASE}/auth/google-calendar/connect?access_token=${encodeURIComponent(accessToken)}&return_to=${encodeURIComponent(returnTo)}`;
+    window.location.href = connectUrl;
   };
 
   const handleAutomaticCalendarImport = async () => {
@@ -133,21 +140,13 @@ export default function Schedule() {
     try {
       if (!isSupabaseConfigured || !supabase) throw new Error('Google Calendar connection is unavailable.');
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.provider_token) {
-        const { data, error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: {
-            redirectTo: `${window.location.origin}/schedule?calendar_import=1`,
-            scopes: 'https://www.googleapis.com/auth/calendar.events',
-            queryParams: { access_type: 'offline', prompt: 'consent' },
-          },
-        });
-        if (error) throw error;
-        if (data?.url) window.location.href = data.url;
+      if (!session?.access_token) throw new Error('Please sign in again to connect Google Calendar.');
+
+      const result = await createCalendarEvents(schedule, session.access_token);
+      if (result === 'not_connected') {
+        redirectToGoogleCalendarConsent(session.access_token);
         return;
       }
-
-      await createCalendarEvents(schedule, session.provider_token);
       setCalendarStatus(`Added ${schedule.reduce((total, day) => total + day.topics.length, 0)} topics to Google Calendar.`);
     } catch (error) {
       setCalendarStatus(error.message || 'Could not sync with Google Calendar.');
@@ -157,23 +156,30 @@ export default function Schedule() {
   };
 
   useEffect(() => {
-    if (!roadmap || new URLSearchParams(window.location.search).get('calendar_import') !== '1') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('calendar_error') === '1') {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      setCalendarStatus('Google Calendar authorization failed. Please try again.');
+      return;
+    }
+    if (!roadmap || params.get('calendar_import') !== '1') return;
     const syncAfterAuthorization = async () => {
       window.history.replaceState({}, document.title, window.location.pathname);
       const schedule = buildSchedule(roadmap);
       setGeneratedSchedule(schedule);
       if (!supabase) return;
       const { data: { session } } = await supabase.auth.getSession();
-      if (session?.provider_token) {
-        setIsSyncingCalendar(true);
-        try {
-          await createCalendarEvents(schedule, session.provider_token);
-          setCalendarStatus('Your full learning plan was added to Google Calendar.');
-        } catch (error) {
-          setCalendarStatus(error.message || 'Could not sync with Google Calendar.');
-        } finally {
-          setIsSyncingCalendar(false);
-        }
+      if (!session?.access_token) return;
+      setIsSyncingCalendar(true);
+      try {
+        const result = await createCalendarEvents(schedule, session.access_token);
+        setCalendarStatus(result === 'not_connected'
+          ? 'Could not confirm Google Calendar access. Please try again.'
+          : 'Your full learning plan was added to Google Calendar.');
+      } catch (error) {
+        setCalendarStatus(error.message || 'Could not sync with Google Calendar.');
+      } finally {
+        setIsSyncingCalendar(false);
       }
     };
     syncAfterAuthorization();

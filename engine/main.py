@@ -1,5 +1,7 @@
 import sys
 import os
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
@@ -33,6 +35,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.on_event("startup")
+async def _raise_thread_pool_limit():
+    # Default pool caps at ~5-6 threads on Render's small instances, serializing
+    # the 15-40 per-topic YouTube lookups fired concurrently per roadmap request.
+    asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(max_workers=32))
 
 @app.get("/health")
 async def health_check():
