@@ -571,6 +571,9 @@ Answer:`;
 // Supabase's own provider_token flow never gives us.
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_CALENDAR_REDIRECT_URI = `${(process.env.BACKEND_URL || `http://localhost:${port}`)}/auth/google-calendar/callback`;
+// RLS on google_calendar_tokens blocks the anon key (by design, since it's public in the
+// frontend bundle) — these refresh-token reads/writes need the secret service_role key.
+const supabaseAdmin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY);
 
 async function requireSupabaseUser(req, res, next) {
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -627,7 +630,7 @@ app.get('/auth/google-calendar/callback', async (req, res) => {
             throw new Error('Google did not return a refresh_token. Revoke access at https://myaccount.google.com/permissions and try again.');
         }
 
-        const { error: upsertError } = await supabase
+        const { error: upsertError } = await supabaseAdmin
             .from('google_calendar_tokens')
             .upsert({ user_id: userId, refresh_token: tokenData.refresh_token, updated_at: new Date().toISOString() });
         if (upsertError) throw upsertError;
@@ -646,7 +649,7 @@ app.post('/api/calendar/events', requireSupabaseUser, async (req, res) => {
         return res.status(400).json({ error: 'events[] is required' });
     }
 
-    const { data: tokenRow, error: lookupError } = await supabase
+    const { data: tokenRow, error: lookupError } = await supabaseAdmin
         .from('google_calendar_tokens')
         .select('refresh_token')
         .eq('user_id', req.userId)
@@ -666,7 +669,7 @@ app.post('/api/calendar/events', requireSupabaseUser, async (req, res) => {
     } catch (error) {
         // invalid_grant = refresh_token was revoked by the user in their Google account; must reconnect.
         if (error.response?.data?.error === 'invalid_grant') {
-            await supabase.from('google_calendar_tokens').delete().eq('user_id', req.userId);
+            await supabaseAdmin.from('google_calendar_tokens').delete().eq('user_id', req.userId);
             return res.status(428).json({ error: 'not_connected' });
         }
         console.error('[Calendar] Refresh-token exchange failed:', error.response?.data || error.message);

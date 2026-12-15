@@ -175,7 +175,7 @@ export default function CommunityChat() {
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto p-8 space-y-6">
+      <div className="flex-1 min-h-0 overflow-y-auto p-8 space-y-6">
         {isLoading ? (
           <ChatSkeleton />
         ) : renderItems.length === 0 ? (
