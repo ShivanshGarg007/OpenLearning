@@ -52,7 +52,7 @@ export default function TopicName() {
           <div className="w-8 h-8 rounded-full bg-[var(--color-surface-card)] shadow-sm flex items-center justify-center text-[var(--color-ink)] border border-[var(--color-hairline)]">
             <span className="material-symbols-outlined text-[18px]">school</span>
           </div>
-          <span className="text-sm font-medium tracking-wide">Open Learning OS</span>
+          <span className="text-sm font-medium tracking-wide">OpenLearning AI</span>
         </div>
         <div className="text-sm font-medium text-[var(--color-muted)]">Step 3 of 5</div>
       </header>

@@ -108,7 +108,7 @@ export default function SignUp() {
       <header className="relative z-10 flex items-center justify-between px-6 h-16 border-b border-[var(--color-hairline)] bg-transparent">
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-[var(--color-ink)]">school</span>
-          <span className="text-xs font-semibold tracking-widest uppercase text-[var(--color-ink)]">Open Learning OS</span>
+          <span className="text-xs font-semibold tracking-widest uppercase text-[var(--color-ink)]">OpenLearning AI</span>
         </div>
         <Link to="/signin" className="text-sm font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-active)] flex items-center gap-1 transition-colors">
           Already have an account? Sign in &rarr;

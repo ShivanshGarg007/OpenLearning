@@ -78,7 +78,7 @@ export default function GeneratingProgress() {
         
         <div className="flex items-center gap-3 mb-8">
           <span className="material-symbols-outlined text-[var(--color-primary)] text-[28px]">school</span>
-          <h2 className="text-sm font-medium tracking-wide text-[var(--color-body)] uppercase">Open Learning OS</h2>
+          <h2 className="text-sm font-medium tracking-wide text-[var(--color-body)] uppercase">OpenLearning AI</h2>
         </div>
 
         <h1 className="text-[32px] font-display font-light text-[var(--color-ink)] mb-3">

@@ -54,7 +54,7 @@ export default function Sidebar() {
               school
             </span>
             <span className="text-[11px] font-medium tracking-widest text-[#1a1a1a] uppercase font-body">
-              Open Learning OS
+              OpenLearning AI
             </span>
           </div>
 

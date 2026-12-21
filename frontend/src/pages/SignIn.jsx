@@ -103,7 +103,7 @@ export default function SignIn() {
         <div className="relative z-10 flex flex-col h-full justify-between">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-[var(--color-ink)]" style={{ fontSize: '24px' }}>school</span>
-            <span className="text-[10px] font-bold tracking-[0.2em] text-[var(--color-ink)] uppercase">Open Learning OS</span>
+            <span className="text-[10px] font-bold tracking-[0.2em] text-[var(--color-ink)] uppercase">OpenLearning AI</span>
           </div>
           
           <div className="max-w-[480px]">

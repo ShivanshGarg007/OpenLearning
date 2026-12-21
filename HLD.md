@@ -1,6 +1,6 @@
 # High-Level Design (HLD) — OpenLearning AI
 
-**Project Name:** OpenLearning AI (*Open Learning OS*)  
+**Project Name:** OpenLearning AI (*OpenLearning AI*)  
 **Document Version:** 1.0  
 **Primary Sources:** [PROJECT_DOCUMENTATION.md](./memory-bank/final_docs/PROJECT_DOCUMENTATION.md), [architecture.md](./memory-bank/docs/architecture.md), [design.md](./memory-bank/docs/design.md), and `frontend/`, `backend/`, `engine/`.
 

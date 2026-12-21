@@ -232,7 +232,7 @@ export default function Schedule() {
     const ics = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Open Learning OS//Study Schedule//EN',
+      'PRODID:-//OpenLearning AI//Study Schedule//EN',
       'CALSCALE:GREGORIAN',
       `X-WR-CALNAME:${escapeIcsText(`${selectedCourse} Learning Plan`)}`,
       events,

@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD) — OpenLearning AI
 
-**Project Name:** OpenLearning AI (*Open Learning OS*)  
+**Project Name:** OpenLearning AI (*OpenLearning AI*)  
 **Team:** Team Aarambh (AWS AI for Bharat Hackathon)  
 **Document Version:** 1.0  
 **Status:** MVP Functional (Phase 4 In Progress)  

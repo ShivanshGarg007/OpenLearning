@@ -1,6 +1,6 @@
 # Low-Level Design (LLD) — OpenLearning AI
 
-**Project Name:** OpenLearning AI (*Open Learning OS*)  
+**Project Name:** OpenLearning AI (*OpenLearning AI*)  
 **Document Version:** 1.0  
 **Scope:** Exact module structure, data schemas, API contracts, internal algorithms, state management, environment configuration, and verified technical debt across `frontend/`, `backend/`, and `engine/`.
 
