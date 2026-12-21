@@ -4,7 +4,7 @@ import { Lottie } from 'lottie-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import aiBlob from '../assets/ai-blob.json';
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
 const STATUS_LABEL = {
   idle: 'Ready',
