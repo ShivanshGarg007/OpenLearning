@@ -33,6 +33,11 @@ export default function VideoPlayer() {
       const currentTopicData = await getCurrentTopic();
       if (!mounted) return;
       setCurrent(currentTopicData);
+      // VoiceTutor reads this to scope the AI tutor to the course being studied.
+      localStorage.setItem('current_topic', JSON.stringify({
+        topic: currentTopicData.topic,
+        roadmap: currentTopicData.roadmap,
+      }));
     };
 
     loadCurrentTopic();
