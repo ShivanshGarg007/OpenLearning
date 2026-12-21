@@ -125,9 +125,18 @@ export default function Schedule() {
     return 'synced';
   };
 
-  const redirectToGoogleCalendarConsent = (accessToken) => {
+  // Mints a short-lived, one-time ticket server-side instead of putting the real
+  // Supabase access token in the redirect URL (browser history / server logs).
+  const redirectToGoogleCalendarConsent = async (accessToken) => {
+    const ticketRes = await fetch(`${AUTH_API_BASE}/auth/google-calendar/ticket`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const { ticket } = await ticketRes.json().catch(() => ({}));
+    if (!ticket) throw new Error('Could not start Google Calendar connection.');
+
     const returnTo = `${window.location.origin}/schedule`;
-    const connectUrl = `${AUTH_API_BASE}/auth/google-calendar/connect?access_token=${encodeURIComponent(accessToken)}&return_to=${encodeURIComponent(returnTo)}`;
+    const connectUrl = `${AUTH_API_BASE}/auth/google-calendar/connect?ticket=${encodeURIComponent(ticket)}&return_to=${encodeURIComponent(returnTo)}`;
     window.location.href = connectUrl;
   };
 
@@ -144,7 +153,7 @@ export default function Schedule() {
 
       const result = await createCalendarEvents(schedule, session.access_token);
       if (result === 'not_connected') {
-        redirectToGoogleCalendarConsent(session.access_token);
+        await redirectToGoogleCalendarConsent(session.access_token);
         return;
       }
       setCalendarStatus(`Added ${schedule.reduce((total, day) => total + day.topics.length, 0)} topics to Google Calendar.`);

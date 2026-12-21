@@ -8,12 +8,13 @@ if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
 if sys.stderr and hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(encoding='utf-8')
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from services.llm_service import generate_syllabus
-from services.extractor import extract_roadmap_from_url
+from services.extractor import extract_roadmap_from_url, SSRFBlockedError
 from services.youtube_service import enrich_roadmap_with_videos # NEW IMPORT
+from services.auth import require_user
 
 app = FastAPI(
     title="OpenLearning AI Engine",
@@ -52,7 +53,7 @@ class TopicRequest(BaseModel):
     language: str | None = None
 
 @app.post("/api/generate-roadmap")
-async def create_roadmap(request: TopicRequest):
+async def create_roadmap(request: TopicRequest, user: dict = Depends(require_user)):
     try:
         if not request.topic or not request.topic.strip():
             raise HTTPException(status_code=400, detail="Topic is required.")
@@ -69,18 +70,20 @@ class UrlRequest(BaseModel):
     language: str | None = None
 
 @app.post("/api/extract-course")
-async def extract_course(request: UrlRequest):
+async def extract_course(request: UrlRequest, user: dict = Depends(require_user)):
     try:
         if not request.url or not request.url.strip():
             raise HTTPException(status_code=400, detail="URL is required.")
         # 1. Scrape the site and force Gemini to build the JSON roadmap
         extracted_data = await extract_roadmap_from_url(request.url)
-        
+
         # 2. Pass that JSON to YouTube to attach the free video links
         enriched_data = await enrich_roadmap_with_videos(extracted_data, request.language)
-        
+
         # 3. Return the final, fully-featured curriculum!
         return {"success": True, "data": enriched_data}
+    except SSRFBlockedError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except HTTPException:
         raise
     except Exception as e:

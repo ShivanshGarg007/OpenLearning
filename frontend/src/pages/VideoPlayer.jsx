@@ -5,9 +5,8 @@ import QuizGenerator from '@/components/QuizGenerator';
 import Flashcards from '@/components/Flashcards';
 import StudyGuide from '@/components/StudyGuide';
 import InterviewQuestions from '@/components/InterviewQuestions';
-import { generateCertificate } from '@/lib/certificateGenerator';
-import { getUserDisplayInfo, toTitle } from '@/lib/utils';
-import { getRoadmap, getCertificateData } from '@/lib/learningStorage';
+import { toTitle } from '@/lib/utils';
+import { getCertificateData } from '@/lib/learningStorage';
 
 function toEmbedUrl(url) {
   if (!url) return '';
@@ -198,7 +197,10 @@ export default function VideoPlayer() {
                   onClick={async () => {
                     setIsGeneratingCertificate(true);
                     try {
-                      const data = await getCertificateData();
+                      const [data, { generateCertificate }] = await Promise.all([
+                        getCertificateData(),
+                        import('@/lib/certificateGenerator'),
+                      ]);
                       generateCertificate(toTitle(data.userName), data.courseTitle);
                     } catch (err) {
                       console.error("Failed to generate certificate", err);

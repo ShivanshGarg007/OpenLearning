@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 
 export default function ChoosePath() {
   const navigate = useNavigate();
-  const [showLinkInput, setShowLinkInput] = useState(false);
   const [courseLink, setCourseLink] = useState('');
   const [languages, setLanguages] = useState({ english: true, hindi: false });
   const [selectedPath, setSelectedPath] = useState(null);
@@ -25,7 +24,9 @@ export default function ChoosePath() {
       if (parsed.hostname.includes('.')) {
         res = { type: 'url', value: normalized };
       }
-    } catch {}
+    } catch {
+      // not a valid URL — fall through and treat the input as a topic search
+    }
     if (!res) res = { type: 'topic', value: input };
     if (language && language.trim()) res.language = language.trim();
     return res;
@@ -69,7 +70,7 @@ export default function ChoosePath() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full mb-8">
           <div 
-            onClick={() => { setSelectedPath('search'); setShowLinkInput(false); }}
+            onClick={() => setSelectedPath('search')}
             className={`flex flex-col items-center justify-center p-8 rounded-[16px] text-center cursor-pointer transition-all min-h-[220px] ${
               selectedPath === 'search' 
                 ? 'bg-[var(--color-primary)]/5 border-2 border-[var(--color-primary)]' 
@@ -86,7 +87,7 @@ export default function ChoosePath() {
           </div>
 
           <div 
-            onClick={() => { setSelectedPath('import'); setShowLinkInput(true); }}
+            onClick={() => setSelectedPath('import')}
             className={`flex flex-col items-center justify-center p-8 rounded-[16px] text-center cursor-pointer transition-all min-h-[220px] ${
               selectedPath === 'import' 
                 ? 'bg-[var(--color-primary)]/5 border-2 border-[var(--color-primary)]' 

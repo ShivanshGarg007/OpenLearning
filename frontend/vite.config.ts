@@ -12,14 +12,9 @@ export default defineConfig({
     },
   },
   build: {
-    chunkSizeWarningLimit: 3000,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'framer-motion'],
-          'vendor-ui': ['@radix-ui/react-avatar', 'lucide-react', 'clsx', 'tailwind-merge'],
-        },
-      },
-    },
+    // Route-level lazy-loading (see App.tsx) now does the real chunk-splitting work —
+    // letting Rollup group vendor deps automatically avoids the circular-chunk issue
+    // the old manual react/ui buckets caused once pages became separate async chunks.
+    chunkSizeWarningLimit: 600,
   },
 })

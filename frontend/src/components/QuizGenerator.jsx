@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { RefreshCw, CheckCircle, XCircle, AlertCircle, Loader } from 'lucide-react';
+import { getAuthHeader } from '@/lib/api';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
@@ -42,6 +43,7 @@ export default function QuizGenerator({ topicTitle }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(await getAuthHeader()),
         },
         signal: controller.signal,
         body: JSON.stringify({

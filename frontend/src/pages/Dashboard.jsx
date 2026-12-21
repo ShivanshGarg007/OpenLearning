@@ -1,42 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getRoadmap, getProgress, getCertificateData } from '@/lib/learningStorage';
-import { generateCertificate } from '@/lib/certificateGenerator';
-
-function getUserDisplayInfo() {
-  try {
-    const raw = localStorage.getItem('user');
-    if (!raw) {
-      return { firstName: 'Learner', email: '' };
-    }
-
-    const parsed = JSON.parse(raw);
-    const fullName =
-      parsed.user_metadata?.full_name ||
-      parsed.user_metadata?.name ||
-      parsed.email ||
-      'Learner';
-
-    const firstName = fullName.split('@')[0].split(' ')[0] || 'Learner';
-
-    return {
-      firstName,
-      email: parsed.email || '',
-    };
-  } catch {
-    return { firstName: 'Learner', email: '' };
-  }
-}
-
-function toTitle(value) {
-  if (!value) return 'Topic';
-  return String(value)
-    .replace(/[-_]/g, ' ')
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
+import { getUserDisplayInfo, toTitle } from '@/lib/utils';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -159,7 +124,10 @@ export default function Dashboard() {
                   onClick={async () => {
                     setIsGeneratingCertificate(true);
                     try {
-                      const data = await getCertificateData();
+                      const [data, { generateCertificate }] = await Promise.all([
+                        getCertificateData(),
+                        import('@/lib/certificateGenerator'),
+                      ]);
                       generateCertificate(toTitle(data.userName), data.courseTitle);
                     } catch (err) {
                       console.error("Failed to generate certificate", err);

@@ -1,11 +1,13 @@
 'use client'
 
+import { useNavigate } from "react-router-dom";
 import { SplineScene } from "@/components/ui/splite";
 import { Card } from "@/components/ui/card"
 import { InteractiveSpotlight } from "@/components/ui/interactive-spotlight"
 import { Button } from "@/components/ui/button"
- 
+
 export function SplineSceneBasic() {
+  const navigate = useNavigate();
   return (
     <Card className="w-full min-h-screen bg-transparent relative overflow-hidden rounded-none border-none">
       <InteractiveSpotlight size={350} />
@@ -41,10 +43,10 @@ export function SplineSceneBasic() {
             
             <div className="mt-10 flex gap-4">
                {/* Primary CTA - using distinct color */}
-               <Button className="h-12 px-8 rounded-full text-lg bg-[#0F172A] text-white hover:bg-black dark:bg-[#F8FAFC] dark:text-[#0F172A] dark:hover:bg-white transition-transform hover:scale-105 border border-transparent dark:border-white">
+               <Button onClick={() => navigate('/signup')} className="h-12 px-8 rounded-full text-lg bg-[#0F172A] text-white hover:bg-black dark:bg-[#F8FAFC] dark:text-[#0F172A] dark:hover:bg-white transition-transform hover:scale-105 border border-transparent dark:border-white">
                  Start Learning
                </Button>
-               <Button variant="outline" className="h-12 px-8 rounded-full text-lg border-[#E5E5E5] dark:border-zinc-800 bg-white/50 dark:bg-zinc-950/50 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-[#537D96] dark:text-white backdrop-blur-sm transition-transform hover:scale-105">
+               <Button onClick={() => navigate('/signup')} variant="outline" className="h-12 px-8 rounded-full text-lg border-[#E5E5E5] dark:border-zinc-800 bg-white/50 dark:bg-zinc-950/50 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-[#537D96] dark:text-white backdrop-blur-sm transition-transform hover:scale-105">
                  View Protocol
                </Button>
             </div>

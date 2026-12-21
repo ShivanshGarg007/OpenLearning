@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Loader, AlertCircle, BookOpen, Lightbulb, MessageCircleQuestion, ChevronRight } from 'lucide-react';
+import { getAuthHeader } from '@/lib/api';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
@@ -31,7 +32,7 @@ export default function StudyGuide({ transcription, topicTitle, onAskQuestion })
     try {
       const response = await fetch(`${BACKEND_URL}/api/study-guide/generate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeader()) },
         signal: controller.signal,
         body: JSON.stringify({ transcription, topicTitle }),
       });

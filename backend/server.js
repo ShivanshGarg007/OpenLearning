@@ -1,20 +1,25 @@
 require('dotenv').config();
-const http = require('http');
+const crypto = require('crypto');
 const express = require('express');
+const compression = require('compression');
 const { createClient } = require('@supabase/supabase-js');
 const cors = require('cors');
 const bodyParser = require('body-parser');
 const axios = require('axios');
-const WebSocket = require('ws');
 const multer = require('multer');
 const FormData = require('form-data');
 
-const upload = multer({ storage: multer.memoryStorage() });
+// Every outbound call below shares this timeout so a hanging upstream (Groq/Gemini/
+// ElevenLabs/Google/insights-ai) can't tie up a request indefinitely.
+const axiosClient = axios.create({ timeout: 20000 });
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 
 const app = express();
 const port = process.env.PORT || 3000;
 
 // Middleware
+app.use(compression()); // gzip JSON responses (quiz/flashcards/roadmap payloads can be sizable)
 app.use(cors({
     origin: function (origin, callback) {
         const allowed = [
@@ -61,7 +66,7 @@ async function groqGenerate(systemPrompt, userPrompt, json = false, maxTokens = 
                 max_tokens: maxTokens,
             };
             if (json) body.response_format = { type: 'json_object' };
-            const r = await axios.post('https://api.groq.com/openai/v1/chat/completions', body, {
+            const r = await axiosClient.post('https://api.groq.com/openai/v1/chat/completions', body, {
                 headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
             });
             return r.data.choices[0].message.content;
@@ -79,7 +84,7 @@ async function insightsAiGenerate(systemPrompt, userPrompt, json = false) {
         if (json) {
             fullPrompt += '\n\nIMPORTANT: Return ONLY valid JSON. Do NOT wrap in markdown formatting or any other text.';
         }
-        const response = await axios.post(
+        const response = await axiosClient.post(
             'https://insights-ai.info/api/apps/6960af55d740f6d891a60e24/integration-endpoints/Core/InvokeLLM',
             { prompt: fullPrompt, model: "gemini_3_8_flash" },
             { headers: { 'Content-Type': 'application/json', 'x-app-id': '6960af55d740f6d891a60e24' } }
@@ -117,73 +122,11 @@ async function generateWithFallback(geminiModel, prompt, json = false, maxTokens
 }
 
 
-// --- ROUTES ---
-
-// Health Check for UptimeRobot — also pings Supabase DB to keep it awake
-app.get('/health', async (req, res) => {
-    const { error, count } = await supabase.from('User').select('id', { count: 'exact', head: true });
-    if (error) {
-        return res.status(500).json({ status: 'error', service: 'backend', db: 'down', message: error.message });
-    }
-    res.status(200).json({ status: 'ok', service: 'backend', db: 'up', userCount: count, timestamp: new Date().toISOString() });
-});
-
-// 1. Email/Password Signup
-app.post('/auth/signup', async (req, res) => {
-    const { email, password } = req.body;
-
-    const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-    });
-
-    if (error) return res.status(400).json({ error: error.message });
-    res.status(200).json({ user: data.user, session: data.session });
-});
-
-// 2. Email/Password Login
-app.post('/auth/login', async (req, res) => {
-    const { email, password } = req.body;
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-    });
-
-    if (error) return res.status(401).json({ error: error.message });
-    res.status(200).json({ user: data.user, session: data.session });
-});
-
-// 3. Social Login Provider URL Generator
-app.get('/auth/oauth/:provider', async (req, res) => {
-    const { provider } = req.params;
-    const requestedNext = req.query.next;
-    const frontendBaseUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-    const nextPath = typeof requestedNext === 'string' && requestedNext.startsWith('/') ? requestedNext : '/dashboard';
-
-    const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: provider,
-        options: {
-            redirectTo: `${frontendBaseUrl}${nextPath}`
-        }
-    });
-
-    if (error) return res.status(400).json({ error: error.message });
-    res.status(200).json({ url: data.url });
-});
-
-// 4. Chatbot — Answer questions about the course roadmap topics
-app.post('/api/chat', async (req, res) => {
-    try {
-        const { context, question } = req.body;
-
-        if (!question) {
-            return res.status(400).json({ error: 'Question is required' });
-        }
-
-        const courseContext = context || 'a general learning course';
-
-        const fullPrompt = `You are a STRICT and focused AI tutor for a student studying the following course.
+// Shared "stay on syllabus" tutor prompt — used by both /api/chat and /api/voice-chat.
+// A past bug came from this guardrail drifting out of sync between duplicated copies,
+// so it lives in one place and each caller only supplies what actually differs.
+function buildStrictTutorPrompt({ courseContext, question, refusalPhrase, answerStyle }) {
+    return `You are a STRICT and focused AI tutor for a student studying the following course.
 
 COURSE OUTLINE / CONTEXT:
 ${courseContext}
@@ -198,13 +141,92 @@ Examples of off-topic questions if the course is about Data Structures:
 - "Who won the World Cup?" -> Refuse
 
 If the question is out of scope, respond EXACTLY with this phrasing and nothing else:
-"I can only help with topics related to your current course. Your question seems to be outside this scope."
+"${refusalPhrase}"
 
-If the question IS in scope, answer it clearly, educationally, and concisely.
+If the question IS in scope, ${answerStyle}
 
 Student Question: ${question}
 
 Answer:`;
+}
+
+// --- ROUTES ---
+
+// Health Check for UptimeRobot — also pings Supabase DB to keep it awake
+app.get('/health', async (req, res) => {
+    const { error, count } = await supabase.from('User').select('id', { count: 'exact', head: true });
+    if (error) {
+        return res.status(500).json({ status: 'error', service: 'backend', db: 'down', message: error.message });
+    }
+    res.status(200).json({ status: 'ok', service: 'backend', db: 'up', userCount: count, timestamp: new Date().toISOString() });
+});
+
+// 1. Email/Password Signup
+app.post('/auth/signup', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (error) return res.status(400).json({ error: error.message });
+        res.status(200).json({ user: data.user, session: data.session });
+    } catch (error) {
+        console.error('Signup error:', error);
+        res.status(500).json({ error: 'Signup failed' });
+    }
+});
+
+// 2. Email/Password Login
+app.post('/auth/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) return res.status(401).json({ error: error.message });
+        res.status(200).json({ user: data.user, session: data.session });
+    } catch (error) {
+        console.error('Login error:', error);
+        res.status(500).json({ error: 'Login failed' });
+    }
+});
+
+// 3. Social Login Provider URL Generator
+app.get('/auth/oauth/:provider', async (req, res) => {
+    try {
+        const { provider } = req.params;
+        const requestedNext = req.query.next;
+        const frontendBaseUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        const nextPath = typeof requestedNext === 'string' && requestedNext.startsWith('/') ? requestedNext : '/dashboard';
+
+        const { data, error } = await supabase.auth.signInWithOAuth({
+            provider: provider,
+            options: {
+                redirectTo: `${frontendBaseUrl}${nextPath}`
+            }
+        });
+
+        if (error) return res.status(400).json({ error: error.message });
+        res.status(200).json({ url: data.url });
+    } catch (error) {
+        console.error('OAuth URL generation error:', error);
+        res.status(500).json({ error: 'Failed to generate OAuth URL' });
+    }
+});
+
+// 4. Chatbot — Answer questions about the course roadmap topics
+app.post('/api/chat', requireSupabaseUser, async (req, res) => {
+    try {
+        const { context, question } = req.body;
+
+        if (!question) {
+            return res.status(400).json({ error: 'Question is required' });
+        }
+
+        const courseContext = context || 'a general learning course';
+
+        const fullPrompt = buildStrictTutorPrompt({
+            courseContext,
+            question,
+            refusalPhrase: 'I can only help with topics related to your current course. Your question seems to be outside this scope.',
+            answerStyle: 'answer it clearly, educationally, and concisely.',
+        });
 
         const answer = await generateWithFallback(model, fullPrompt);
 
@@ -216,7 +238,7 @@ Answer:`;
 });
 
 // 5. Quiz Generator — Generate 5 questions based on topic title
-app.post('/api/quiz/generate', async (req, res) => {
+app.post('/api/quiz/generate', requireSupabaseUser, async (req, res) => {
     try {
         const { topicTitle } = req.body;
 
@@ -280,7 +302,7 @@ Generate exactly 5 questions now:`;
 });
 
 // 5b. Interview Questions Generator
-app.post('/api/interview-questions/generate', async (req, res) => {
+app.post('/api/interview-questions/generate', requireSupabaseUser, async (req, res) => {
     try {
         const { topicTitle, isDSA } = req.body;
 
@@ -342,7 +364,7 @@ Generate questions now:`;
 });
 
 // 6. Flashcard Generator — Generate flashcards based on topic title
-app.post('/api/flashcards/generate', async (req, res) => {
+app.post('/api/flashcards/generate', requireSupabaseUser, async (req, res) => {
     try {
         const { topicTitle } = req.body;
 
@@ -400,7 +422,7 @@ Generate 8 to 12 flashcards now:`;
 });
 
 // 7. Study Guide Generator — NotebookLM-style briefing doc
-app.post('/api/study-guide/generate', async (req, res) => {
+app.post('/api/study-guide/generate', requireSupabaseUser, async (req, res) => {
     try {
         const { transcription, topicTitle } = req.body;
 
@@ -470,7 +492,7 @@ Return ONLY valid JSON in the format specified above.`;
 });
 
 // 8. Voice Chat — ElevenLabs STT + Gemini AI + ElevenLabs TTS pipeline
-app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
+app.post('/api/voice-chat', requireSupabaseUser, upload.single('audio'), async (req, res) => {
     try {
         const { context, text } = req.body;
         if (!req.file && !text) return res.status(400).json({ error: 'No audio file or text provided' });
@@ -492,7 +514,7 @@ app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
             let sttErr;
             for (const key of GROQ_KEYS) {
                 try {
-                    const sttRes = await axios.post('https://api.groq.com/openai/v1/audio/transcriptions', sttForm, {
+                    const sttRes = await axiosClient.post('https://api.groq.com/openai/v1/audio/transcriptions', sttForm, {
                         headers: { 'Authorization': `Bearer ${key}`, ...sttForm.getHeaders() },
                     });
                     userText = sttRes.data.text?.trim();
@@ -512,35 +534,19 @@ app.post('/api/voice-chat', upload.single('audio'), async (req, res) => {
         const rawContext = context || '';
         const trimmedContext = rawContext.slice(0, 600);
         const courseContext = trimmedContext || 'a general learning course';
-        const fullPrompt = `You are a STRICT and focused AI tutor for a student studying the following course.
-
-COURSE OUTLINE / CONTEXT:
-${courseContext}
-
-CRITICAL INSTRUCTION:
-Your primary directive is to ONLY answer questions directly related to the Course Outline above.
-If the user asks a question that is NOT related to the course syllabus, topics, or general domain of the Course Context, you MUST decline to answer.
-
-Examples of off-topic questions if the course is about Data Structures:
-- "What is the French Revolution?" -> Refuse
-- "How do I bake a cake?" -> Refuse
-- "Who won the World Cup?" -> Refuse
-
-If the question is out of scope, respond EXACTLY with this phrasing and nothing else:
-"I can only help with topics related to your current course."
-
-If the question IS in scope, keep your answer conversational, educational, and strictly 2-3 sentences max.
-
-Student Question: ${userText}
-
-Answer:`;
+        const fullPrompt = buildStrictTutorPrompt({
+            courseContext,
+            question: userText,
+            refusalPhrase: 'I can only help with topics related to your current course.',
+            answerStyle: 'keep your answer conversational, educational, and strictly 2-3 sentences max.',
+        });
         const aiText = await generateWithFallback(proModel, fullPrompt, false, 300);
         console.log('[Voice] AI Response:', aiText);
 
 
 
         // Step 3: ElevenLabs TTS — convert AI response to speech and stream back
-        const ttsRes = await axios.post(
+        const ttsRes = await axiosClient.post(
             `https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL/stream`,
             {
                 text: aiText,
@@ -561,7 +567,7 @@ Answer:`;
     } catch (error) {
         const detail = error.response?.data;
         console.error('[Voice] Error:', error.message, detail ? JSON.stringify(detail) : '');
-        res.status(500).json({ error: 'Voice chat failed', detail });
+        res.status(500).json({ error: 'Voice chat failed' });
     }
 });
 
@@ -573,6 +579,9 @@ const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_CALENDAR_REDIRECT_URI = `${(process.env.BACKEND_URL || `http://localhost:${port}`)}/auth/google-calendar/callback`;
 // RLS on google_calendar_tokens blocks the anon key (by design, since it's public in the
 // frontend bundle) — these refresh-token reads/writes need the secret service_role key.
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    console.error('FATAL: SUPABASE_SERVICE_ROLE_KEY is not set — calendar token storage will fail RLS checks.');
+}
 const supabaseAdmin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY);
 
 async function requireSupabaseUser(req, res, next) {
@@ -584,16 +593,70 @@ async function requireSupabaseUser(req, res, next) {
     next();
 }
 
+// The OAuth `state` param round-trips through Google, so it must be tamper-proof —
+// otherwise a forged state could bind an attacker's refresh_token to a victim's user_id.
+// Reuses Client_Secret (already a backend-only secret) instead of adding a new env var.
+const STATE_SECRET = process.env.Client_Secret;
+function signState(payload) {
+    const json = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    const sig = crypto.createHmac('sha256', STATE_SECRET).update(json).digest('base64url');
+    return `${json}.${sig}`;
+}
+function verifyState(state) {
+    const [json, sig] = String(state || '').split('.');
+    if (!json || !sig) return null;
+    const expected = crypto.createHmac('sha256', STATE_SECRET).update(json).digest('base64url');
+    const sigBuf = Buffer.from(sig);
+    const expectedBuf = Buffer.from(expected);
+    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) return null;
+    try {
+        return JSON.parse(Buffer.from(json, 'base64url').toString('utf8'));
+    } catch {
+        return null;
+    }
+}
+
+function isAllowedReturnTo(url) {
+    try {
+        return new URL(url).origin === new URL(process.env.FRONTEND_URL || 'http://localhost:5173').origin;
+    } catch {
+        return false;
+    }
+}
+
+// Short-lived, one-time ticket so the real Supabase access token never has to travel in a
+// URL (browser history / server access logs / Referer headers) during the redirect-based
+// OAuth kickoff below.
+// ponytail: in-memory + single-instance, resets on restart. Move to Redis/DB if the
+// backend ever runs more than one instance.
+const calendarConnectTickets = new Map();
+function issueCalendarTicket(userId) {
+    const ticket = crypto.randomBytes(24).toString('hex');
+    calendarConnectTickets.set(ticket, { userId, expires: Date.now() + 2 * 60 * 1000 });
+    return ticket;
+}
+function consumeCalendarTicket(ticket) {
+    const entry = calendarConnectTickets.get(ticket);
+    calendarConnectTickets.delete(ticket);
+    if (!entry || entry.expires < Date.now()) return null;
+    return entry.userId;
+}
+
+// 9a0. Mint a ticket for the redirect-based consent flow below (keeps the real session
+// token out of the URL).
+app.post('/auth/google-calendar/ticket', requireSupabaseUser, (req, res) => {
+    res.status(200).json({ ticket: issueCalendarTicket(req.userId) });
+});
+
 // 9a. Start Google Calendar consent (offline access, so we get a refresh_token)
 app.get('/auth/google-calendar/connect', async (req, res) => {
-    const token = req.query.access_token;
-    const returnTo = typeof req.query.return_to === 'string' ? req.query.return_to : (process.env.FRONTEND_URL || 'http://localhost:5173');
-    if (!token) return res.status(401).json({ error: 'Missing access_token' });
+    const userId = consumeCalendarTicket(req.query.ticket);
+    if (!userId) return res.status(401).json({ error: 'Invalid or expired ticket' });
 
-    const { data, error } = await supabase.auth.getUser(token);
-    if (error || !data?.user) return res.status(401).json({ error: 'Invalid or expired session' });
+    const requestedReturnTo = typeof req.query.return_to === 'string' ? req.query.return_to : '';
+    const returnTo = isAllowedReturnTo(requestedReturnTo) ? requestedReturnTo : (process.env.FRONTEND_URL || 'http://localhost:5173');
 
-    const state = Buffer.from(JSON.stringify({ userId: data.user.id, returnTo })).toString('base64url');
+    const state = signState({ userId, returnTo });
     const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     authUrl.searchParams.set('client_id', process.env.Client_ID);
     authUrl.searchParams.set('redirect_uri', GOOGLE_CALENDAR_REDIRECT_URI);
@@ -609,15 +672,12 @@ app.get('/auth/google-calendar/connect', async (req, res) => {
 // 9b. Google redirects here with a code; exchange it for a refresh_token and store it
 app.get('/auth/google-calendar/callback', async (req, res) => {
     const { code, state } = req.query;
-    let userId, returnTo;
-    try {
-        ({ userId, returnTo } = JSON.parse(Buffer.from(state, 'base64url').toString('utf8')));
-    } catch {
-        return res.status(400).send('Invalid state');
-    }
+    const parsedState = verifyState(state);
+    if (!parsedState) return res.status(400).send('Invalid or tampered state');
+    const { userId, returnTo } = parsedState;
 
     try {
-        const { data: tokenData } = await axios.post(GOOGLE_TOKEN_URL, new URLSearchParams({
+        const { data: tokenData } = await axiosClient.post(GOOGLE_TOKEN_URL, new URLSearchParams({
             code,
             client_id: process.env.Client_ID,
             client_secret: process.env.Client_Secret,
@@ -659,7 +719,7 @@ app.post('/api/calendar/events', requireSupabaseUser, async (req, res) => {
 
     let accessToken;
     try {
-        const { data: tokenData } = await axios.post(GOOGLE_TOKEN_URL, new URLSearchParams({
+        const { data: tokenData } = await axiosClient.post(GOOGLE_TOKEN_URL, new URLSearchParams({
             refresh_token: tokenRow.refresh_token,
             client_id: process.env.Client_ID,
             client_secret: process.env.Client_Secret,
@@ -676,133 +736,37 @@ app.post('/api/calendar/events', requireSupabaseUser, async (req, res) => {
         return res.status(502).json({ error: 'Failed to refresh Google access token' });
     }
 
-    try {
-        let created = 0;
-        for (const event of events) {
-            await axios.post('https://www.googleapis.com/calendar/v3/calendars/primary/events', event, {
-                headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-            });
-            created++;
-        }
-        res.status(200).json({ success: true, created });
-    } catch (error) {
-        console.error('[Calendar] Event creation failed:', error.response?.data || error.message);
-        res.status(502).json({ error: 'Failed to create calendar events' });
+    // Promise.allSettled (not a loop that aborts on the first failure) so one bad event
+    // doesn't hide the fact that the others before it already landed in the user's calendar.
+    const results = await Promise.allSettled(events.map(event =>
+        axiosClient.post('https://www.googleapis.com/calendar/v3/calendars/primary/events', event, {
+            headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        })
+    ));
+    const created = results.filter(r => r.status === 'fulfilled').length;
+    const failed = results.length - created;
+    if (failed > 0) {
+        const firstFailure = results.find(r => r.status === 'rejected');
+        console.error('[Calendar] Some events failed to create:', firstFailure.reason?.response?.data || firstFailure.reason?.message);
     }
-});
-
-// --- HTTP SERVER (supports WebSocket upgrade) ---
-const server = http.createServer(app);
-
-// --- GEMINI LIVE API WEBSOCKET PROXY ---
-const wss = new WebSocket.Server({ noServer: true });
-
-// Gemini Live API endpoint (key stays server-side — never sent to browser)
-const GEMINI_LIVE_WS_BASE = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=`;
-
-wss.on('connection', (clientWs, req) => {
-    // Extract topic context from query param
-    let topicContext = 'You are a helpful, encouraging personal AI tutor. Answer questions clearly and concisely.';
-    try {
-        const urlParams = new URLSearchParams(req.url.split('?')[1] || '');
-        const rawContext = urlParams.get('context');
-        if (rawContext) topicContext = decodeURIComponent(rawContext);
-    } catch (e) {
-        console.error('Failed to parse context param:', e.message);
+    if (created === 0) {
+        return res.status(502).json({ error: 'Failed to create calendar events' });
     }
-
-    const strictSystemInstruction = `You are a STRICT and focused AI tutor.
-    
-COURSE CONTEXT:
-${topicContext}
-
-CRITICAL INSTRUCTION:
-Your primary directive is to ONLY answer questions directly related to the COURSE CONTEXT above.
-If the user asks a question that is NOT related to the course syllabus, topics, or general domain of the Course Context, you MUST decline to answer.
-
-Examples of off-topic questions if the course is about Data Structures:
-- "What is the French Revolution?" -> Refuse
-- "How do I bake a cake?" -> Refuse
-- "Who won the World Cup?" -> Refuse
-
-If the question is out of scope, respond EXACTLY with this phrasing and nothing else:
-"I can only help with topics related to your current course."
-
-If the question IS in scope, answer it clearly, concisely, and conversationally.`;
-
-    const geminiWsUrl = `${GEMINI_LIVE_WS_BASE}${process.env.GEMINI_LIVE_API_KEY1}`;
-    const geminiWs = new WebSocket(geminiWsUrl);
-
-    geminiWs.on('open', () => {
-        // Send setup message with system instruction (topic context)
-        geminiWs.send(JSON.stringify({
-            setup: {
-                model: 'models/gemini-2.0-flash-exp',
-                generation_config: { response_modalities: ['AUDIO'] },
-                system_instruction: {
-                    parts: [{ text: strictSystemInstruction }]
-                },
-            }
-        }));
-    });
-
-    // Relay browser audio → Gemini
-    clientWs.on('message', (data) => {
-        try {
-            const parsed = JSON.parse(data.toString());
-            console.log(`[WS Proxy] Frontend -> Gemini:`, Object.keys(parsed));
-            if (parsed.clientContent?.turns) {
-                console.log(`[WS Proxy] Forwarding clientContent turn. Parts:`, parsed.clientContent.turns[0].parts.map(p => Object.keys(p)));
-            }
-        } catch (e) { /* ignore */ }
-
-        if (geminiWs.readyState === WebSocket.OPEN) {
-            geminiWs.send(data);
-        }
-    });
-
-    // Relay Gemini response → browser
-    geminiWs.on('message', (data) => {
-        try {
-            const parsed = JSON.parse(data.toString());
-            if (!parsed.serverContent?.modelTurn) {
-                console.log(`[WS Proxy] Gemini -> Frontend:`, Object.keys(parsed));
-            }
-        } catch (e) { /* ignore */ }
-
-        if (clientWs.readyState === WebSocket.OPEN) {
-            clientWs.send(data);
-        }
-    });
-
-    geminiWs.on('close', () => {
-        if (clientWs.readyState === WebSocket.OPEN) clientWs.close();
-    });
-    clientWs.on('close', () => {
-        if (geminiWs.readyState === WebSocket.OPEN) geminiWs.close();
-    });
-    geminiWs.on('error', (e) => {
-        console.error('Gemini WS error:', e.message);
-        if (clientWs.readyState === WebSocket.OPEN) clientWs.close();
-    });
-    clientWs.on('error', (e) => {
-        console.error('Client WS error:', e.message);
-        if (geminiWs.readyState === WebSocket.OPEN) geminiWs.close();
-    });
+    res.status(200).json({ success: true, created, failed });
 });
 
-// Handle WebSocket upgrade requests
-server.on('upgrade', (req, socket, head) => {
-    if (req.url && req.url.startsWith('/live-proxy')) {
-        wss.handleUpgrade(req, socket, head, (ws) => {
-            wss.emit('connection', ws, req);
-        });
-    } else {
-        socket.destroy();
-    }
+// 404 + global error handler (must be registered last)
+app.use((req, res) => res.status(404).json({ error: 'Not found' }));
+app.use((err, req, res, next) => {
+    console.error('[Unhandled]', err);
+    res.status(500).json({ error: 'Internal server error' });
 });
 
-server.listen(port, () => {
-    console.log(`Server running on port ${port}`);
-    console.log(`WebSocket proxy available at ws://localhost:${port}/live-proxy`);
-});
+// Guarded so `require('./server')` from a test file doesn't also bind a real port.
+if (require.main === module) {
+    app.listen(port, () => {
+        console.log(`Server running on port ${port}`);
+    });
+}
+
+module.exports = app;

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Send, AlertCircle, Bot, User } from 'lucide-react';
+import { getAuthHeader } from '@/lib/api';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
@@ -58,6 +59,7 @@ export default function ChatBot({ roadmapContext, topicTitle, initialQuestion })
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(await getAuthHeader()),
         },
         body: JSON.stringify({
           context: roadmapContext,

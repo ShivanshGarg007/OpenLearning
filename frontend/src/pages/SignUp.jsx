@@ -44,6 +44,9 @@ export default function SignUp() {
       if (data.session?.access_token) {
         localStorage.setItem('token', data.session.access_token);
       }
+      if (data.session?.refresh_token) {
+        localStorage.setItem('refresh_token', data.session.refresh_token);
+      }
       if (data.user) {
         localStorage.setItem('user', JSON.stringify(data.user));
       }

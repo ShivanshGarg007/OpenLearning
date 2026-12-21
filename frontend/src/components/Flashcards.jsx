@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { RefreshCw, Shuffle, ChevronLeft, ChevronRight, Loader, AlertCircle, Check, RotateCcw } from 'lucide-react';
+import { getAuthHeader } from '@/lib/api';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
@@ -53,7 +54,7 @@ export default function Flashcards({ topicTitle }) {
     try {
       const response = await fetch(`${BACKEND_URL}/api/flashcards/generate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeader()) },
         signal: controller.signal,
         body: JSON.stringify({ topicTitle }),
       });
@@ -105,7 +106,18 @@ export default function Flashcards({ topicTitle }) {
 
   const currentCard = visibleCards[currentIndex];
 
-  // Keyboard navigation
+  const goToNext = useCallback(() => {
+    setCurrentIndex((i) => (i < visibleCards.length - 1 ? i + 1 : i));
+    setIsFlipped(false);
+  }, [visibleCards.length]);
+
+  const goToPrev = useCallback(() => {
+    setCurrentIndex((i) => (i > 0 ? i - 1 : i));
+    setIsFlipped(false);
+  }, []);
+
+  // Keyboard navigation — only re-subscribes when the handlers it calls actually change,
+  // instead of adding/removing this listener on every render.
   useEffect(() => {
     const handleKey = (e) => {
       if (e.key === 'ArrowLeft') goToPrev();
@@ -117,21 +129,7 @@ export default function Flashcards({ topicTitle }) {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  });
-
-  const goToNext = () => {
-    if (currentIndex < visibleCards.length - 1) {
-      setCurrentIndex((i) => i + 1);
-      setIsFlipped(false);
-    }
-  };
-
-  const goToPrev = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex((i) => i - 1);
-      setIsFlipped(false);
-    }
-  };
+  }, [goToNext, goToPrev]);
 
   const shuffleCards = () => {
     const shuffled = [...allCards].sort(() => Math.random() - 0.5);

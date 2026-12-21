@@ -1,8 +1,10 @@
 import sys
 import asyncio
+import ipaddress
 import re
 import json
 import os
+import socket
 from urllib.parse import urlsplit, urlunsplit
 import httpx
 from bs4 import BeautifulSoup
@@ -101,6 +103,34 @@ def _normalize_url(raw_url: str) -> str:
     parts = urlsplit(url)
     return urlunsplit((parts.scheme, parts.netloc, parts.path, parts.query, ""))
 
+
+class SSRFBlockedError(Exception):
+    """Raised when a user-supplied URL resolves to a non-public address."""
+
+
+def _assert_safe_url(url: str) -> None:
+    """Block the scraper from reaching loopback/private/link-local/metadata hosts.
+
+    ponytail: resolves the hostname once up front, not per-redirect-hop, so a
+    DNS-rebinding or server-side-redirect attack can still slip an internal
+    fetch past this check. Upgrade path: make the crawler/fallback client
+    re-validate each redirect target's resolved IP before following it.
+    """
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https"):
+        raise SSRFBlockedError(f"Unsupported URL scheme: {parts.scheme!r}")
+    hostname = parts.hostname
+    if not hostname:
+        raise SSRFBlockedError("URL has no hostname.")
+    try:
+        resolved = socket.getaddrinfo(hostname, None)
+    except socket.gaierror as e:
+        raise SSRFBlockedError(f"Could not resolve host: {hostname}") from e
+    for info in resolved:
+        ip = ipaddress.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            raise SSRFBlockedError(f"Blocked request to non-public address: {hostname}")
+
 async def _fetch_fallback_content(url: str) -> str:
     from curl_cffi.requests import AsyncSession
     async with AsyncSession(impersonate="chrome120", timeout=30) as client:
@@ -142,6 +172,7 @@ def run_crawler_in_thread(url: str) -> str:
 async def extract_roadmap_from_url(url: str):
     """Passes the isolated crawler to FastAPI and uses Gemini to extract the syllabus."""
     normalized_url = _normalize_url(url)
+    await asyncio.to_thread(_assert_safe_url, normalized_url)
     print(f"\n[START] Launching isolated headless browser to scrape: {normalized_url}...")
     try:
         page_content = await asyncio.to_thread(run_crawler_in_thread, normalized_url)

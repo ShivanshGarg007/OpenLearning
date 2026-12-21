@@ -7,6 +7,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 const OAUTH_PROVIDERS = {
   google: 'google',
   github: 'github',
+  facebook: 'facebook',
 };
 
 export default function SignIn() {
@@ -42,6 +43,9 @@ export default function SignIn() {
       // Store JWT token
       if (data.session?.access_token) {
         localStorage.setItem('token', data.session.access_token);
+      }
+      if (data.session?.refresh_token) {
+        localStorage.setItem('refresh_token', data.session.refresh_token);
       }
       if (data.user) {
         localStorage.setItem('user', JSON.stringify(data.user));

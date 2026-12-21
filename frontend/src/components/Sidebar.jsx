@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import VoiceTutor from './VoiceTutor';
 
 function getUserProfile() {
@@ -31,15 +31,7 @@ export default function Sidebar() {
   const location = useLocation();
   const user = getUserProfile();
   
-  const [showNotifications, setShowNotifications] = useState(false);
   const [showVoiceTutor, setShowVoiceTutor] = useState(false);
-  const notifRef = useRef(null);
-
-  const notifications = [
-    { id: 1, title: 'New Course Available', time: '2 hours ago', unread: true },
-    { id: 2, title: 'Keep up the good work! 3 day streak', time: '1 day ago', unread: false },
-    { id: 3, title: 'Weekly summary ready', time: '2 days ago', unread: false },
-  ];
 
   const navItems = [
     { label: 'Dashboard', icon: 'space_dashboard', path: '/dashboard' },
@@ -51,16 +43,6 @@ export default function Sidebar() {
   ];
 
   const isActive = (path) => location.pathname === path;
-
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (notifRef.current && !notifRef.current.contains(event.target)) {
-        setShowNotifications(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   return (
     <>

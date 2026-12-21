@@ -3,6 +3,7 @@ import { Mic, Square, X, Sparkles } from 'lucide-react';
 import { Lottie } from 'lottie-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import aiBlob from '../assets/ai-blob.json';
+import { getAuthHeader } from '@/lib/api';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
@@ -40,7 +41,12 @@ export default function VoiceTutor({ onClose }) {
   const rafRef = useRef(null);
   const ampRef = useRef(0);
 
-  const topicInfo = JSON.parse(localStorage.getItem('current_topic') || '{}');
+  let topicInfo = {};
+  try {
+    topicInfo = JSON.parse(localStorage.getItem('current_topic') || '{}');
+  } catch {
+    topicInfo = {};
+  }
 
   // Audio analysis
   const startAnalysis = useCallback((ctx, source) => {
@@ -128,7 +134,7 @@ export default function VoiceTutor({ onClose }) {
       const form = new FormData();
       form.append('audio', new Blob(chunksRef.current, { type: mime }), `rec.${ext}`);
       form.append('context', buildContext());
-      const res = await fetch(`${BACKEND_URL}/api/voice-chat`, { method: 'POST', body: form });
+      const res = await fetch(`${BACKEND_URL}/api/voice-chat`, { method: 'POST', headers: await getAuthHeader(), body: form });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setTranscript(decodeURIComponent(res.headers.get('X-Transcript') || ''));
       setAiResponse(decodeURIComponent(res.headers.get('X-AI-Response') || ''));

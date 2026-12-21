@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { RefreshCw, AlertCircle, Loader, ChevronDown, ChevronUp } from 'lucide-react';
+import { getAuthHeader } from '@/lib/api';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
@@ -35,6 +36,7 @@ export default function InterviewQuestions({ topicTitle, isDSA }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(await getAuthHeader()),
         },
         signal: controller.signal,
         body: JSON.stringify({
@@ -74,7 +76,7 @@ export default function InterviewQuestions({ topicTitle, isDSA }) {
         setIsLoading(false);
       }
     }
-  }, [topicTitle]);
+  }, [topicTitle, isDSA]);
 
   useEffect(() => {
     loadQuestions();
