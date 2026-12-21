@@ -10,6 +10,7 @@ if sys.stderr and hasattr(sys.stderr, 'reconfigure'):
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel
 from services.llm_service import generate_syllabus
 from services.extractor import extract_roadmap_from_url
@@ -28,6 +29,7 @@ FRONTEND_ORIGINS = [
     ).split(",") if o.strip()
 ]
 
+app.add_middleware(GZipMiddleware, minimum_size=1000)  # roadmap JSON payloads are sizable
 app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
@@ -40,7 +42,10 @@ app.add_middleware(
 async def _raise_thread_pool_limit():
     # Default pool caps at ~5-6 threads on Render's small instances, serializing
     # the 15-40 per-topic YouTube lookups fired concurrently per roadmap request.
-    asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(max_workers=32))
+    # Keep this low on free-tier (512MB) instances: 32 concurrent scrape/parse
+    # threads was spiking RSS past the memory limit and triggering OOM restarts.
+    max_workers = int(os.environ.get("THREAD_POOL_WORKERS", "8"))
+    asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(max_workers=max_workers))
 
 @app.get("/health")
 async def health_check():

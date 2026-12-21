@@ -1,5 +1,3 @@
-import sys
-import asyncio
 import re
 import json
 import os
@@ -11,7 +9,6 @@ from typing import List
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from dotenv import load_dotenv
-from crawl4ai import AsyncWebCrawler, BrowserConfig, CrawlerRunConfig, CacheMode
 from openai import AsyncOpenAI
 
 load_dotenv()
@@ -112,42 +109,11 @@ async def _fetch_fallback_content(url: str) -> str:
         text = " ".join(soup.get_text(separator=" ").split())
         return text[:120000]
 
-# ==========================================
-# 3. Thread-Isolated Extraction Logic
-# ==========================================
-def run_crawler_in_thread(url: str) -> str:
-    """Runs Crawl4AI in a completely isolated thread, safe from Uvicorn's event loop."""
-    if sys.platform == "win32":
-        asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
-    
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    
-    async def _crawl():
-        browser_config = BrowserConfig(headless=True)
-        run_config = CrawlerRunConfig(cache_mode=CacheMode.ENABLED)
-        
-        async with AsyncWebCrawler(config=browser_config) as crawler:
-            result = await crawler.arun(url=url, config=run_config)
-            if result.success:
-                return result.markdown
-            else:
-                raise Exception(f"Failed to crawl website: {result.error_message}")
-
-    try:
-        return loop.run_until_complete(_crawl())
-    finally:
-        loop.close()
-
 async def extract_roadmap_from_url(url: str):
-    """Passes the isolated crawler to FastAPI and uses Gemini to extract the syllabus."""
+    """Fetches the page content and uses Gemini to extract the syllabus."""
     normalized_url = _normalize_url(url)
-    print(f"\n[START] Launching isolated headless browser to scrape: {normalized_url}...")
-    try:
-        page_content = await asyncio.to_thread(run_crawler_in_thread, normalized_url)
-    except Exception as error:
-        print(f"[WARN] Crawler failed: {error}. Falling back to direct fetch...")
-        page_content = await _fetch_fallback_content(normalized_url)
+    print(f"\n[START] Fetching page content: {normalized_url}...")
+    page_content = await _fetch_fallback_content(normalized_url)
     print("[SUCCESS] Content scraped successfully! Handing off to Gemini for Auditing...")
 
     # 👇 NEW PROMPT LOGIC ADDED HERE
