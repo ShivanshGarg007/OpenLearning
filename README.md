@@ -91,6 +91,69 @@ Configure the required environment variables in the appropriate `.env` files bef
 
 You will need credentials for Supabase and Google Gemini. Never commit API keys, database credentials, or other secrets to version control.
 
+| Service | Variable | Purpose |
+|---|---|---|
+| Backend (`backend/.env`) | `SUPABASE_URL`, `SUPABASE_KEY` | Supabase Auth and PostgREST queries (including `GET /health/db`) |
+| Backend (`backend/.env`) | `SUPABASE_SERVICE_ROLE_KEY` | Server-side only; required for `google_calendar_tokens` (never expose to frontend) |
+| Backend (`backend/.env`) | `GOOGLE_API_KEY`, `GROQ_API_KEY`, `ELEVEN_LABS_API_KEY` | AI tutor, quiz, and voice features |
+
+## Health Monitoring & Supabase Keep-Alive
+
+OpenLearning deploys two separate backend services on Render:
+
+- **Node.js Express Backend (`backend/`)**: `https://openlearningbackend.onrender.com` (handles auth, AI routes, and Supabase queries)
+- **Python FastAPI Engine (`engine/`)**: `https://openlearning-33qk.onrender.com` (handles syllabus generation and YouTube mapping; has no database connection)
+
+### Health Endpoints
+
+- `GET /health` (Backend & Engine): Lightweight in-process liveness check (`200 OK`). Does not query Supabase.
+- `GET /health/db` (Backend only): Executes a lightweight, read-only `SELECT id FROM roadmaps LIMIT 1` query against Supabase via the existing `supabase` client (with a 5s timeout and single-flight overlap protection).
+  - Healthy (`200 OK`): `{"status":"ok","database":"connected","timestamp":"..."}`
+  - Unhealthy (`503 Service Unavailable`): `{"status":"error","database":"unavailable"}`
+
+### Database Migration Note
+
+`/health/db` queries the existing `public.roadmaps` table (`LLD.md` §5.1) using the backend's `SUPABASE_KEY` so existing Row Level Security (RLS) policies remain enforced and zero user rows are exposed. No schema migration is required on existing deployments. If provisioning a brand-new Supabase project, ensure the `roadmaps` table from `LLD.md` exists with `SELECT` access granted to `anon` (protected by RLS).
+
+### UptimeRobot Configuration
+
+Configure UptimeRobot against the **Node.js Backend** (not the Python Engine URL):
+
+- **Monitor Type:** `HTTP(s) Keyword`
+- **Friendly Name:** `OpenLearning Backend + Supabase Keep-Alive`
+- **URL:** `https://openlearningbackend.onrender.com/health/db`
+- **Keyword:** `connected`
+- **Alert When:** Keyword Not Exists (or HTTP status != 200)
+- **Monitoring Interval:** `5 minutes` (if available on your UptimeRobot plan)
+
+> **Important:** Supabase Free-plan inactivity pausing is controlled entirely by Supabase. External keep-alive requests via UptimeRobot mitigate inactivity pausing by generating periodic read-only database activity, but do **not** guarantee 100% prevention of project pausing.
+
+### Manual Testing
+
+```bash
+# Local backend
+curl -i http://localhost:3000/health
+curl -i http://localhost:3000/health/db
+
+# Production Render backend
+curl -i https://openlearningbackend.onrender.com/health/db
+```
+
+Run the backend automated tests:
+
+```bash
+cd backend && npm test
+```
+
+### Troubleshooting
+
+- **`503 {"status":"error","database":"unavailable"}`**:
+  - Check Render logs for structured `db_health_check` JSON entries (`outcome`: `connection_failure`, `query_error`, `timeout`, or `unexpected_error`).
+  - Verify `SUPABASE_URL` and `SUPABASE_KEY` are set on the Render backend service.
+  - If `outcome` is `query_error` with `code: "PGRST205"`, verify the `roadmaps` table exists in Supabase `public` schema.
+  - Check the Supabase Dashboard to see if the Free project is currently paused and resume it manually.
+- **404 on `/health/db` on `openlearning-33qk.onrender.com`**: That URL serves the Python AI Engine (`engine/main.py`). Point health/DB checks to `https://openlearningbackend.onrender.com/health/db`.
+
 ## Project Documentation
 
 For a deeper understanding of the system architecture, product vision, AI workflows, and technical implementation, refer to:

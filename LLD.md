@@ -129,7 +129,8 @@ OpenLearning/
 
 | Method & Path | Request Body / Params | Validation & Processing | Success Response (`200`) | Error Codes |
 |---|---|---|---|---|
-| `GET /health` | None | None | `{ status: "ok", service: "backend", timestamp }` | — |
+| `GET /health` | None | In-process liveness check (no DB query) | `{ status: "ok", service: "backend", timestamp }` | — |
+| `GET /health/db` | None | Read-only `roadmaps` `SELECT id LIMIT 1` via `supabase` (5s timeout, single-flight overlap guard) | `{ status: "ok", database: "connected", timestamp }` | `503 { status: "error", database: "unavailable" }` |
 | `POST /auth/signup` | `{ email, password }` | `supabase.auth.signUp()` | `{ user, session }` | `400 { error }` |
 | `POST /auth/login` | `{ email, password }` | `supabase.auth.signInWithPassword()` | `{ user, session }` | `401 { error }` |
 | `GET /auth/oauth/:provider` | Param `provider`, query `next` (must start with `/`) | `supabase.auth.signInWithOAuth({ redirectTo })` | `{ url }` | `400 { error }` |

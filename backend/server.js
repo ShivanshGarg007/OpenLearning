@@ -30,7 +30,9 @@ app.use(cors({
 app.use(bodyParser.json());
 
 // Initialize Supabase
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
+const supabase = (process.env.SUPABASE_URL && process.env.SUPABASE_KEY)
+    ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY)
+    : null;
 
 // Initialize Google Generative AI
 const { GoogleGenerativeAI } = require('@google/generative-ai');
@@ -119,13 +121,115 @@ async function generateWithFallback(geminiModel, prompt, json = false, maxTokens
 
 // --- ROUTES ---
 
-// Health Check for UptimeRobot — also pings Supabase DB to keep it awake
-app.get('/health', async (req, res) => {
-    const { error, count } = await supabase.from('User').select('id', { count: 'exact', head: true });
-    if (error) {
-        return res.status(500).json({ status: 'error', service: 'backend', db: 'down', message: error.message });
+const DB_HEALTH_TIMEOUT_MS = 5000;
+let inFlightDbCheck = null;
+
+function logDbHealth(level, outcome, durationMs, extra = {}) {
+    console[level](JSON.stringify({
+        event: 'db_health_check',
+        outcome,
+        durationMs,
+        timestamp: new Date().toISOString(),
+        ...extra,
+    }));
+}
+
+async function executeDbHealthProbe() {
+    const startedAt = Date.now();
+    if (!supabase) {
+        logDbHealth('error', 'connection_failure', Date.now() - startedAt, { reason: 'missing_config' });
+        return false;
     }
-    res.status(200).json({ status: 'ok', service: 'backend', db: 'up', userCount: count, timestamp: new Date().toISOString() });
+
+    const controller = new AbortController();
+    let timeoutId;
+    let timedOut = false;
+
+    const timeoutPromise = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+            const err = new Error('Database health check timed out');
+            err.name = 'TimeoutError';
+            reject(err);
+        }, DB_HEALTH_TIMEOUT_MS);
+    });
+
+    try {
+        let query = supabase.from('roadmaps').select('id').limit(1);
+        if (typeof query?.abortSignal === 'function') {
+            query = query.abortSignal(controller.signal);
+        }
+
+        const queryPromise = Promise.resolve().then(() => query);
+        queryPromise.catch(() => {}); // Prevent unhandled rejection if timeout settles first
+
+        const result = await Promise.race([queryPromise, timeoutPromise]);
+        const durationMs = Date.now() - startedAt;
+
+        if (!result || typeof result !== 'object') {
+            logDbHealth('error', 'unexpected_error', durationMs, { reason: 'invalid_response' });
+            return false;
+        }
+
+        const { error, status } = result;
+        if (error) {
+            if (timedOut || controller.signal.aborted) {
+                logDbHealth('error', 'timeout', durationMs, { timeoutMs: DB_HEALTH_TIMEOUT_MS });
+                return false;
+            }
+            const isConnFailure = status === 0 || !status;
+            logDbHealth(
+                'error',
+                isConnFailure ? 'connection_failure' : 'query_error',
+                durationMs,
+                { code: error.code || null, httpStatus: status || null }
+            );
+            return false;
+        }
+
+        logDbHealth('info', 'ok', durationMs);
+        return true;
+    } catch (err) {
+        const durationMs = Date.now() - startedAt;
+        if (timedOut || err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+            logDbHealth('error', 'timeout', durationMs, { timeoutMs: DB_HEALTH_TIMEOUT_MS });
+        } else {
+            logDbHealth('error', 'unexpected_error', durationMs, { errorName: err?.name || 'Error' });
+        }
+        return false;
+    } finally {
+        clearTimeout(timeoutId);
+    }
+}
+
+function runDatabaseHealthCheck() {
+    if (!inFlightDbCheck) {
+        inFlightDbCheck = executeDbHealthProbe().finally(() => {
+            inFlightDbCheck = null;
+        });
+    }
+    return inFlightDbCheck;
+}
+
+// Liveness check for Render / service availability
+app.get('/health', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.status(200).json({ status: 'ok', service: 'backend', timestamp: new Date().toISOString() });
+});
+
+// Genuine Supabase database health check for UptimeRobot keep-alive monitoring
+app.get('/health/db', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const ok = await runDatabaseHealthCheck();
+    if (!ok) {
+        return res.status(503).json({ status: 'error', database: 'unavailable' });
+    }
+    return res.status(200).json({
+        status: 'ok',
+        database: 'connected',
+        timestamp: new Date().toISOString(),
+    });
 });
 
 // 1. Email/Password Signup
@@ -573,7 +677,10 @@ const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_CALENDAR_REDIRECT_URI = `${(process.env.BACKEND_URL || `http://localhost:${port}`)}/auth/google-calendar/callback`;
 // RLS on google_calendar_tokens blocks the anon key (by design, since it's public in the
 // frontend bundle) — these refresh-token reads/writes need the secret service_role key.
-const supabaseAdmin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY);
+const supabaseAdminKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
+const supabaseAdmin = (process.env.SUPABASE_URL && supabaseAdminKey)
+    ? createClient(process.env.SUPABASE_URL, supabaseAdminKey)
+    : null;
 
 async function requireSupabaseUser(req, res, next) {
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -802,7 +909,11 @@ server.on('upgrade', (req, socket, head) => {
     }
 });
 
-server.listen(port, () => {
-    console.log(`Server running on port ${port}`);
-    console.log(`WebSocket proxy available at ws://localhost:${port}/live-proxy`);
-});
+if (require.main === module) {
+    server.listen(port, () => {
+        console.log(`Server running on port ${port}`);
+        console.log(`WebSocket proxy available at ws://localhost:${port}/live-proxy`);
+    });
+}
+
+module.exports = app;

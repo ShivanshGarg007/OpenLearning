@@ -317,12 +317,12 @@ flowchart LR
     Vercel -->|REST / WS| RenderNode["Render Web Service\nopenlearning-backend (Node :10000)"]
     Vercel -->|REST| RenderPy["Render Web Service\nopenlearning-engine (Python :10000)"]
     Vercel -->|Auth + DB| Supa["Supabase Cloud\n(Auth + PostgreSQL)"]
-    Uptime["UptimeRobot / Monitor"] -.->|GET /health| RenderNode
+    Uptime["UptimeRobot / Monitor"] -.->|GET /health/db| RenderNode
     Uptime -.->|GET /health| RenderPy
 ```
 
 - **Local Development Orchestration:** Root `package.json` runs `concurrently` across `backend` (`nodemon server.js` on `:3000`), `frontend` (`vite` on `:5173`), and `engine` (`.venv/bin/uvicorn main:app --reload --port 8000`).
-- **Production Deployment (`render.yaml`):** Both `backend/render.yaml` and `engine/render.yaml` target Render web services on port `10000` with `/health` probes to mitigate free-tier spin-down.
+- **Production Deployment (`render.yaml`):** Both `backend/render.yaml` (`openlearningbackend.onrender.com`) and `engine/render.yaml` (`openlearning-33qk.onrender.com`) target Render web services on port `10000`. The Node.js backend exposes `/health` (liveness) and `/health/db` (read-only Supabase keep-alive check), while the Python engine exposes `/health` (liveness).
 
 ---
 
